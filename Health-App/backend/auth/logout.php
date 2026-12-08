@@ -1,0 +1,12 @@
+<?php
+// ================================================
+//  logout.php — Destroys session and redirects
+// ================================================
+
+session_start();
+session_unset();
+session_destroy();
+
+header('Location: ../../html/index.html');
+exit();
+?>

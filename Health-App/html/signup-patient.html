@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Create Patient Account — MediConnect</title>
+  <link rel="stylesheet" href="../css/shared.css"/>
+  <style>
+    body { background: var(--ivory); }
+    .auth-page { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
+    .auth-left { background: linear-gradient(148deg, var(--teal-950) 0%, var(--teal-800) 100%); display: flex; flex-direction: column; padding: 3rem; position: relative; overflow: hidden; }
+    .auth-left::before { content: ''; position: absolute; top: -120px; right: -80px; width: 440px; height: 440px; border-radius: 50%; background: radial-gradient(circle, rgba(39,167,186,.15) 0%, transparent 68%); pointer-events: none; }
+    .auth-brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; }
+    .auth-brand-mark { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--teal-400), var(--teal-300)); display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+    .auth-brand-text { font-family: var(--font-display); font-size: 1.25rem; color: var(--white); }
+    .auth-brand-text b { color: var(--teal-300); font-weight: 400; font-style: italic; }
+    .auth-left-body { margin: auto 0; position: relative; z-index: 1; }
+    .auth-left-body h2 { font-family: var(--font-display); font-size: 2.2rem; color: var(--white); line-height: 1.2; margin-bottom: .9rem; }
+    .auth-left-body h2 em { font-style: italic; color: var(--teal-300); }
+    .auth-left-body p { color: rgba(255,255,255,.56); font-size: .92rem; line-height: 1.75; max-width: 340px; }
+    .auth-perks { margin-top: 2rem; display: flex; flex-direction: column; gap: .6rem; }
+    .perk { display: flex; align-items: flex-start; gap: .65rem; font-size: .86rem; color: rgba(255,255,255,.6); }
+    .perk-icon { width: 28px; height: 28px; border-radius: 8px; background: rgba(255,255,255,.08); display: flex; align-items: center; justify-content: center; font-size: .85rem; flex-shrink: 0; margin-top: .1rem; }
+    .perk strong { color: var(--white); display: block; font-size: .84rem; margin-bottom: .1rem; }
+    .auth-left-footer { margin-top: auto; padding-top: 2rem; font-size: .78rem; color: rgba(255,255,255,.3); }
+    .auth-right { display: flex; align-items: flex-start; justify-content: center; padding: 3rem 2rem; background: var(--ivory); overflow-y: auto; }
+    .auth-form-box { width: 100%; max-width: 480px; }
+    .auth-form-box h1 { font-family: var(--font-display); font-size: 1.85rem; color: var(--teal-900); margin-bottom: .3rem; }
+    .auth-form-box .auth-sub { font-size: .88rem; color: var(--gray-500); margin-bottom: 2rem; }
+    .auth-form-box .auth-sub a { color: var(--teal-600); font-weight: 600; text-decoration: none; }
+    .section-sep { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; color: var(--teal-500); margin: 1.5rem 0 1rem; display: flex; align-items: center; gap: .6rem; }
+    .section-sep::after { content: ''; flex: 1; height: 1px; background: var(--gray-200); }
+    .pw-wrap { position: relative; }
+    .pw-toggle { position: absolute; right: .9rem; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--gray-400); font-size: 1rem; padding: 0; display: flex; align-items: center; transition: color var(--t); }
+    .pw-toggle:hover { color: var(--teal-600); }
+    .pw-strength { height: 4px; border-radius: 2px; background: var(--gray-200); margin-top: .4rem; overflow: hidden; }
+    .pw-strength-bar { height: 100%; width: 0; border-radius: 2px; transition: width .3s, background .3s; }
+    .terms-row { display: flex; align-items: flex-start; gap: .5rem; font-size: .84rem; color: var(--gray-600); margin: 1.25rem 0; }
+    .terms-row input { accent-color: var(--teal-600); margin-top: 2px; flex-shrink: 0; cursor: pointer; }
+    .terms-row a { color: var(--teal-600); font-weight: 500; text-decoration: none; }
+    .auth-alert { padding: .75rem 1rem; border-radius: var(--r-sm); font-size: .86rem; margin-bottom: 1.1rem; display: none; align-items: center; gap: .5rem; }
+    .auth-alert.show { display: flex; }
+    .auth-alert.error { background: var(--coral-100); color: var(--coral-600); border: 1px solid rgba(232,93,74,.2); }
+    .auth-alert.success { background: var(--green-100); color: var(--green-700); border: 1px solid rgba(5,150,105,.2); }
+    .role-tag { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .8rem; border-radius: var(--r-full); background: var(--teal-50); color: var(--teal-700); font-size: .8rem; font-weight: 600; margin-bottom: 1.5rem; border: 1px solid var(--teal-200); }
+    @media (max-width: 820px) { .auth-page { grid-template-columns: 1fr; } .auth-left { display: none; } .auth-right { padding: 2rem 1.25rem; align-items: flex-start; } }
+  </style>
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-left">
+    <a href="index.html" class="auth-brand">
+      <div class="auth-brand-mark">🏥</div>
+      <span class="auth-brand-text">Medi<b>Connect</b></span>
+    </a>
+    <div class="auth-left-body">
+      <h2>Your health,<br><em>made clear.</em></h2>
+      <p>Join thousands of patients across Lebanon who use MediConnect to understand their lab results and find the right doctor.</p>
+      <div class="auth-perks">
+        <div class="perk"><div class="perk-icon">🧪</div><div><strong>Upload Lab Tests</strong>Enter values and get instant normal/high/low analysis.</div></div>
+        <div class="perk"><div class="perk-icon">🩻</div><div><strong>Upload X-Rays</strong>AI reads your imaging and explains it in plain language.</div></div>
+        <div class="perk"><div class="perk-icon">🩺</div><div><strong>Find Specialists</strong>Matched to your condition. Reviews included.</div></div>
+      </div>
+    </div>
+    <div class="auth-left-footer">© 2025 MediConnect. Free for patients.</div>
+  </div>
+  <div class="auth-right">
+    <div class="auth-form-box au">
+      <div class="role-tag">🧑‍⚕️ Patient Account</div>
+      <h1>Create Account</h1>
+      <p class="auth-sub">Already registered? <a href="login.html">Sign in here</a> &nbsp;·&nbsp; Are you a doctor? <a href="signup-doctor.html">Doctor signup →</a></p>
+      <div class="auth-alert" id="alertBox"></div>
+      <form id="signupForm" onsubmit="handleSignup(event)" novalidate>
+        <div class="section-sep">Personal Information</div>
+        <div class="field-row">
+          <div class="field"><label for="fullName">Full Name <span class="req">*</span></label><input type="text" id="fullName" class="input" placeholder="Sarah Khalil" autocomplete="name" required/><span class="field-err" id="nameErr">Full name is required.</span></div>
+          <div class="field"><label for="phone">Phone Number</label><input type="tel" id="phone" class="input" placeholder="71 234 567" autocomplete="tel"/></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="dob">Date of Birth</label><input type="date" id="dob" class="input" autocomplete="bday"/></div>
+          <div class="field"><label for="gender">Gender</label><select id="gender" class="input"><option value="">Select…</option><option value="female">Female</option><option value="male">Male</option></select></div>
+        </div>
+        <div class="field"><label for="bloodType">Blood Type</label><select id="bloodType" class="input"><option value="">Unknown / Not sure</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
+        <div class="section-sep">Account Credentials</div>
+        <div class="field"><label for="email">Email Address <span class="req">*</span></label><input type="email" id="email" class="input" placeholder="you@example.com" autocomplete="email" required/><span class="field-err" id="emailErr">Please enter a valid email.</span></div>
+        <div class="field"><label for="password">Password <span class="req">*</span></label><div class="pw-wrap"><input type="password" id="password" class="input" placeholder="At least 8 characters" autocomplete="new-password" required oninput="checkStrength(this.value)" style="padding-right:2.8rem"/><button type="button" class="pw-toggle" onclick="togglePw('password',this)">👁</button></div><div class="pw-strength"><div class="pw-strength-bar" id="pwBar"></div></div><span class="field-hint" id="pwHint">Use 8+ chars with letters &amp; numbers.</span><span class="field-err" id="pwErr">Password must be at least 8 characters.</span></div>
+        <div class="field"><label for="confirmPw">Confirm Password <span class="req">*</span></label><div class="pw-wrap"><input type="password" id="confirmPw" class="input" placeholder="Repeat your password" autocomplete="new-password" required style="padding-right:2.8rem"/><button type="button" class="pw-toggle" onclick="togglePw('confirmPw',this)">👁</button></div><span class="field-err" id="cpwErr">Passwords do not match.</span></div>
+        <div class="terms-row"><input type="checkbox" id="terms" required/><label for="terms">I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.</label></div>
+        <button type="submit" class="btn btn-primary btn-full btn-lg" id="submitBtn">Create Patient Account</button>
+      </form>
+    </div>
+  </div>
+</div>
+<script src="../js/shared.js"></script>
+<script>
+  function togglePw(id, btn) { var inp = document.getElementById(id); inp.type = inp.type === 'password' ? 'text' : 'password'; btn.textContent = inp.type === 'password' ? '👁' : '🙈'; }
+  function checkStrength(pw) { var bar = document.getElementById('pwBar'); var hint = document.getElementById('pwHint'); var score = 0; if (pw.length >= 8) score++; if (/[A-Z]/.test(pw)) score++; if (/[0-9]/.test(pw)) score++; if (/[^A-Za-z0-9]/.test(pw)) score++; var map = [{w:'0%',bg:'transparent',label:''},{w:'25%',bg:'#e85d4a',label:'Weak'},{w:'50%',bg:'#f59e0b',label:'Fair'},{w:'75%',bg:'#27a7ba',label:'Good'},{w:'100%',bg:'#059669',label:'Strong'}]; bar.style.width = map[score].w; bar.style.background = map[score].bg; hint.textContent = map[score].label || 'Use 8+ chars with letters & numbers.'; }
+  function showAlert(msg, type) { var box = document.getElementById('alertBox'); box.textContent = (type === 'error' ? '⚠ ' : '✓ ') + msg; box.className = 'auth-alert show ' + (type || 'error'); box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  function validate() { var ok = true; function set(id, errId, cond) { var el = document.getElementById(id); var er = document.getElementById(errId); if (cond) { el.classList.add('err'); er.classList.add('show'); ok = false; } else { el.classList.remove('err'); er.classList.remove('show'); } } function v(id) { return document.getElementById(id).value.trim(); } set('fullName','nameErr',!v('fullName')); set('email','emailErr',!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))); set('password','pwErr',v('password').length<8); set('confirmPw','cpwErr',v('confirmPw')!==v('password')); if (!document.getElementById('terms').checked) { showAlert('Please accept the Terms of Service to continue.','error'); ok = false; } return ok; }
+  async function handleSignup(e) {
+    e.preventDefault();
+    if (!validate()) return;
+    var btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Creating account…';
+    var fullName = document.getElementById('fullName').value.trim();
+    var payload = { full_name: fullName, phone: document.getElementById('phone').value.trim(), date_of_birth: document.getElementById('dob').value, gender: document.getElementById('gender').value, blood_type: document.getElementById('bloodType').value, email: document.getElementById('email').value.trim(), password: document.getElementById('password').value };
+    try {
+      var res = await fetch('../backend/auth/signup-patient.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      var data = await res.json();
+      if (data.success) {
+        localStorage.removeItem('mc_session');
+        localStorage.setItem('mc_session', JSON.stringify({ id: data.patient_id || 0, name: fullName, role: 'patient' }));
+        showAlert('Account created! Redirecting to your dashboard…', 'success');
+        setTimeout(function() { window.location.href = '/Health-App/html/patient-dashboard.html?new=1'; }, 1000);
+      } else {
+        showAlert(data.message || 'Registration failed. Please try again.', 'error');
+        btn.disabled = false;
+        btn.innerHTML = 'Create Patient Account';
+      }
+    } catch(err) {
+      showAlert('Network error. Please check your connection.', 'error');
+      btn.disabled = false;
+      btn.innerHTML = 'Create Patient Account';
+    }
+  }
+</script>
+</body>
+</html>

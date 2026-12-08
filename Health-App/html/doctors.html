@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Find Doctors — MediConnect</title>
+  <link rel="stylesheet" href="../css/shared.css"/>
+  <style>
+    .page-hero {
+      background: linear-gradient(135deg, var(--teal-900), var(--teal-700));
+      padding: 3rem 2rem 2rem; color: var(--white);
+    }
+    .page-hero-inner { max-width: 1120px; margin: 0 auto; }
+    .page-hero h1 { font-family: var(--font-display); font-size: 2.2rem; margin-bottom: .5rem; }
+    .page-hero p  { color: rgba(255,255,255,.65); font-size: .95rem; }
+    .filter-bar {
+      background: var(--white); border-bottom: 1px solid var(--gray-200);
+      padding: 1.25rem 2rem; position: static; top: var(--nav-h); z-index: 50;
+      box-shadow: var(--sh-sm);
+    }
+    .filter-inner {
+      max-width: 1120px; margin: 0 auto;
+      display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;
+    }
+    .search-wrap { position: relative; flex: 1; min-width: 220px; }
+    .search-wrap svg { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: var(--gray-400); pointer-events: none; }
+    .search-wrap .input { padding-left: 2.5rem; }
+    .filter-select { padding: .6rem .9rem; border-radius: var(--r-sm); border: 1.5px solid var(--gray-200); font-family: var(--font-body); font-size: .875rem; color: var(--gray-700); background: var(--white); cursor: pointer; outline: none; transition: border-color var(--t); }
+    .filter-select:focus { border-color: var(--teal-400); }
+    .results-count { font-size: .82rem; color: var(--gray-400); margin-left: auto; white-space: nowrap; }
+    .doctors-wrap { max-width: 1120px; margin: 0 auto; padding: 2rem; }
+    .doctors-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 1.25rem; }
+    .doc-card {
+      background: var(--white); border: 1.5px solid var(--gray-200);
+      border-radius: var(--r-lg); padding: 1.5rem;
+      transition: var(--t); text-decoration: none; display: block; color: inherit; cursor: pointer;
+    }
+    .doc-card:hover { border-color: var(--teal-400); box-shadow: var(--sh-lg); transform: translateY(-3px); }
+    .doc-card-top { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1rem; }
+    .doc-av {
+      width: 54px; height: 54px; border-radius: var(--r-md);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; font-weight: 700; color: var(--white); flex-shrink: 0;
+    }
+    .doc-info { flex: 1; min-width: 0; }
+    .doc-name { font-size: .95rem; font-weight: 700; color: var(--gray-900); margin-bottom: .15rem; }
+    .doc-spec { font-size: .82rem; font-weight: 600; color: var(--teal-600); margin-bottom: .2rem; }
+    .doc-rating { display: flex; align-items: center; gap: .3rem; font-size: .78rem; color: var(--gray-500); }
+    .doc-rating .stars { color: #f59e0b; }
+    .doc-details { display: flex; flex-direction: column; gap: .3rem; margin-bottom: 1rem; }
+    .doc-detail-row { display: flex; align-items: center; gap: .5rem; font-size: .82rem; color: var(--gray-500); }
+    .doc-detail-row span:first-child { width: 18px; text-align: center; font-size: .9rem; flex-shrink: 0; }
+    .doc-footer {
+      display: flex; align-items: center; justify-content: flex-end;
+      padding-top: .85rem; border-top: 1px solid var(--gray-100);
+    }
+    .doc-view { font-size: .8rem; font-weight: 600; color: var(--teal-600); display: flex; align-items: center; gap: .2rem; }
+    .no-results { text-align: center; padding: 5rem 1rem; color: var(--gray-400); }
+    .no-results-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .no-results h3 { font-size: 1.1rem; color: var(--gray-600); margin-bottom: .4rem; }
+    @media (max-width: 600px) {
+      .filter-inner { flex-direction: column; align-items: stretch; }
+      .results-count { margin-left: 0; }
+      .doctors-wrap { padding: 1.25rem 1rem; }
+    }
+  </style>
+</head>
+<script src="../js/lab-database.js"></script>
+<script src="../js/medibot.js"></script>
+<body>
+<div id="nav-root"></div>
+
+<div class="page-hero">
+  <div class="page-hero-inner">
+    <h1>Find a Doctor</h1>
+    <p>Browse verified specialists across Lebanon — matched to your needs</p>
+  </div>
+</div>
+
+<div class="filter-bar">
+  <div class="filter-inner">
+    <div class="search-wrap">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" class="input" id="searchInput" placeholder="Search by name, specialty or clinic…" oninput="filterDoctors()"/>
+    </div>
+    <select class="filter-select" id="specFilter" onchange="filterDoctors()">
+      <option value="">All Specialties</option>
+    </select>
+    <select class="filter-select" id="sortFilter" onchange="filterDoctors()">
+      <option value="rating">Sort: Top Rated</option>
+      <option value="reviews">Sort: Most Reviewed</option>
+      <option value="name">Sort: Name A–Z</option>
+    </select>
+    <span class="results-count" id="resultsCount">Loading…</span>
+  </div>
+</div>
+
+<div class="doctors-wrap">
+  <div class="doctors-grid" id="doctorsGrid"></div>
+</div>
+
+<div id="foot-root"></div>
+<script src="../js/shared.js"></script>
+<script>
+var DOCTORS = [];
+
+function stars(r) {
+  r = parseFloat(r) || 0;
+  return '★'.repeat(Math.floor(r)) + (r%1>=.5?'½':'') + '☆'.repeat(5-Math.ceil(r));
+}
+
+async function loadDoctors() {
+  var grid = document.getElementById('doctorsGrid');
+  grid.innerHTML = '<p style="color:var(--gray-400);padding:2rem">Loading doctors…</p>';
+
+  try {
+    var res  = await fetch('../backend/doctors/list.php');
+    var data = await res.json();
+
+    if (!data.success || !data.doctors.length) {
+      grid.innerHTML = '<div class="no-results" style="grid-column:1/-1"><div class="no-results-icon">🩺</div><h3>No approved doctors yet</h3><p>Check back soon</p></div>';
+      return;
+    }
+
+    DOCTORS = data.doctors;
+
+    var specs = [];
+    var seen = {};
+    DOCTORS.forEach(function(d) {
+      if (d.specialty && !seen[d.specialty]) { seen[d.specialty] = true; specs.push(d.specialty); }
+    });
+    specs.sort();
+    var specSel = document.getElementById('specFilter');
+    specs.forEach(function(s) {
+      var o = document.createElement('option');
+      o.value = s; o.textContent = s;
+      specSel.appendChild(o);
+    });
+
+    filterDoctors();
+
+  } catch (err) {
+    grid.innerHTML = '<p style="color:red;padding:2rem">Failed to load doctors.</p>';
+  }
+}
+
+function filterDoctors() {
+  var q    = document.getElementById('searchInput').value.toLowerCase();
+  var spec = document.getElementById('specFilter').value;
+  var sort = document.getElementById('sortFilter').value;
+
+  var list = DOCTORS.filter(function(d) {
+    if (spec && d.specialty !== spec) return false;
+    if (q && (d.name + ' ' + d.specialty + ' ' + d.clinic + ' ' + d.clinic_address).toLowerCase().indexOf(q) === -1) return false;
+    return true;
+  });
+
+  if (sort === 'rating') list.sort(function(a,b) { return (parseFloat(b.avg_rating)||0) - (parseFloat(a.avg_rating)||0); });
+  if (sort === 'reviews') list.sort(function(a,b) { return (parseInt(b.total_reviews)||0) - (parseInt(a.total_reviews)||0); });
+  if (sort === 'name') list.sort(function(a,b) { return a.name.localeCompare(b.name); });
+
+  document.getElementById('resultsCount').textContent = list.length + ' doctor' + (list.length!==1?'s':'') + ' found';
+  renderGrid(list);
+}
+
+function renderGrid(list) {
+  var grid = document.getElementById('doctorsGrid');
+  if (!list.length) {
+    grid.innerHTML = '<div class="no-results" style="grid-column:1/-1"><div class="no-results-icon">🔍</div><h3>No doctors found</h3><p>Try adjusting your search or filters</p></div>';
+    return;
+  }
+  grid.innerHTML = list.map(function(d,i) {
+    var rating = parseFloat(d.avg_rating) || 0;
+    var initials = d.name.split(' ').map(function(w){return w[0];}).join('').slice(0,2).toUpperCase();
+    return '<a href="doctor-profile.html?id=' + d.doctor_id + '" class="doc-card au" style="animation-delay:' + (i*.05) + 's">' +
+      '<div class="doc-card-top">' +
+        '<div class="doc-av" style="background:var(--teal-800)">' + initials + '</div>' +
+        '<div class="doc-info">' +
+          '<div class="doc-name">' + d.name + '</div>' +
+          '<div class="doc-spec">' + (d.specialty || '—') + '</div>' +
+          '<div class="doc-rating"><span class="stars">' + stars(rating) + '</span> ' + (rating||'No reviews') + ' (' + (d.total_reviews||0) + ')</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="doc-details">' +
+        '<div class="doc-detail-row"><span>🏥</span><span>' + (d.clinic || '—') + '</span></div>' +
+        '<div class="doc-detail-row"><span>📍</span><span>' + (d.clinic_address || '—') + '</span></div>' +
+        '<div class="doc-detail-row"><span>📞</span><span>' + (d.phone || '—') + '</span></div>' +
+        '<div class="doc-detail-row"><span>💰</span><span>$' + (d.consultation_price || '—') + ' consultation</span></div>' +
+      '</div>' +
+      '<div class="doc-footer">' +
+        '<div class="doc-view">View Profile →</div>' +
+      '</div>' +
+    '</a>';
+  }).join('');
+}
+
+loadDoctors();
+</script>
+</body>
+</html>

@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab Results – MediConnect</title>
+  <link rel="stylesheet" href="../css/shared.css" />
+  <style>
+    /* ── RESULTS TABLE ── */
+    .results-section { margin-bottom: 2rem; }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      color: var(--teal-900);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .section-title span {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-full);
+      background: var(--teal-50);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+
+    /* Result Rows */
+    .result-row {
+      display: grid;
+      grid-template-columns: 48px 1fr 120px 150px 130px;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 1.5rem;
+      border-radius: var(--radius-md);
+      margin-bottom: 0.5rem;
+      border: 1.5px solid transparent;
+      transition: var(--transition);
+    }
+
+    .result-row:hover { transform: translateX(2px); }
+
+    .result-row.status-normal {
+      background: var(--green-100);
+      border-color: rgba(5, 150, 105, 0.15);
+    }
+
+    .result-row.status-high {
+      background: var(--coral-100);
+      border-color: rgba(232, 93, 74, 0.15);
+    }
+
+    .result-row.status-low {
+      background: var(--amber-100);
+      border-color: rgba(217, 119, 6, 0.15);
+    }
+
+    .result-icon { font-size: 1.4rem; text-align: center; }
+
+   /* .result-info {}*/
+    .result-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+    .result-category {
+      font-size: 0.75rem;
+      color: var(--gray-400);
+      margin-top: 0.1rem;
+    }
+
+    .result-value {
+      font-size: 1.2rem;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .status-normal .result-value { color: var(--green-600); }
+    .status-high   .result-value { color: var(--coral-500); }
+    .status-low    .result-value { color: var(--amber-500); }
+
+    .result-unit {
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--gray-500);
+    }
+
+    .result-range {
+      font-size: 0.8rem;
+      color: var(--gray-500);
+      text-align: center;
+    }
+
+    .result-range strong {
+      display: block;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--gray-400);
+      margin-bottom: 0.1rem;
+    }
+
+    .result-status-col { text-align: right; }
+
+    /* Summary Bar */
+    .summary-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .summary-stat {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      border: 1.5px solid var(--gray-200);
+      padding: 1.25rem;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .summary-stat-num {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 400;
+      line-height: 1;
+      margin-bottom: 0.35rem;
+    }
+
+    .summary-stat.normal .summary-stat-num { color: var(--green-600); }
+    .summary-stat.high   .summary-stat-num { color: var(--coral-500); }
+    .summary-stat.low    .summary-stat-num { color: var(--amber-500); }
+
+    .summary-stat-label {
+      font-size: 0.8rem;
+      color: var(--gray-500);
+      font-weight: 500;
+    }
+
+    /* Conditions Section */
+    .conditions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .condition-card {
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius-md);
+      padding: 1.1rem 1.25rem;
+      transition: var(--transition);
+    }
+
+    .condition-card:hover {
+      border-color: var(--teal-300);
+      box-shadow: var(--shadow-md);
+    }
+
+    .condition-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .condition-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--gray-800);
+    }
+
+    .condition-evidence {
+      font-size: 0.75rem;
+      background: var(--teal-100);
+      color: var(--teal-700);
+      padding: 0.2rem 0.55rem;
+      border-radius: var(--radius-full);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .condition-tests {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .condition-test-tag {
+      font-size: 0.72rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: var(--radius-full);
+      font-weight: 500;
+    }
+
+    .condition-test-tag.high {
+      background: var(--coral-100);
+      color: var(--coral-500);
+    }
+
+    .condition-test-tag.low {
+      background: var(--amber-100);
+      color: var(--amber-500);
+    }
+
+    /* Doctor Cards */
+    .doctors-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+
+    .doctor-card {
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      cursor: pointer;
+      transition: var(--transition);
+      text-decoration: none;
+      display: block;
+      color: inherit;
+    }
+
+    .doctor-card:hover {
+      border-color: var(--teal-400);
+      box-shadow: var(--shadow-lg);
+      transform: translateY(-2px);
+    }
+
+    .doctor-card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .doctor-avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--white);
+      flex-shrink: 0;
+    }
+
+    .doctor-info { flex: 1; min-width: 0; }
+
+    .doctor-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 0.15rem;
+    }
+
+    .doctor-specialty {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--teal-600);
+      margin-bottom: 0.15rem;
+    }
+
+    .doctor-rating {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 0.78rem;
+      color: var(--gray-500);
+    }
+
+    .doctor-rating .stars { color: #f59e0b; }
+
+    .doctor-details {
+      font-size: 0.8rem;
+      color: var(--gray-500);
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .doctor-details-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .doctor-details-row .icon {
+      font-size: 0.85rem;
+      width: 18px;
+      text-align: center;
+    }
+
+    .doctor-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 1rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--gray-100);
+    }
+
+    .avail-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: var(--radius-full);
+      display: inline-block;
+      margin-right: 0.3rem;
+    }
+
+    .avail-dot.yes { background: var(--green-400); }
+    .avail-dot.no { background: var(--gray-300); }
+
+    .avail-label {
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+
+    .avail-yes { color: var(--green-600); }
+    .avail-no { color: var(--gray-400); }
+
+    .view-profile-btn {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--teal-600);
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    /* No abnormal */
+    .all-normal-banner {
+      background: var(--green-100);
+      border: 1.5px solid rgba(5,150,105,0.2);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      text-align: center;
+      color: var(--green-600);
+    }
+
+    .all-normal-banner .big-icon { font-size: 3rem; margin-bottom: 0.75rem; }
+    .all-normal-banner h3 { font-family: var(--font-display); font-size: 1.5rem; margin-bottom: 0.4rem; }
+    .all-normal-banner p { font-size: 0.9rem; opacity: 0.8; }
+
+    /* Print / Download */
+    .top-actions {
+      display: flex;
+      gap: 0.75rem;
+      margin-left: auto;
+    }
+
+    @media (max-width: 768px) {
+      .result-row { grid-template-columns: 36px 1fr 80px; }
+      .result-range, .result-status-col { display: none; }
+      .summary-bar { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+    }
+  </style>
+</head>
+<script src="../js/medibot.js"></script>
+<body>
+
+<div id="navbar-placeholder"></div>
+
+<main class="page-content anim-fadeup">
+
+  <!-- Header -->
+  <div class="page-header">
+    <a href="enter-values.html" class="back-btn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      Back to Values
+    </a>
+    <div class="page-header-text">
+      <h1>Lab Results Analysis</h1>
+      <p id="resultDate">Analyzed on <span id="dateLabel"></span></p>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-outline" onclick="window.print()">🖨 Print</button>
+      <button class="btn btn-primary" onclick="window.location.href='upload-tests.html'">+ New Test</button>
+    </div>
+  </div>
+
+  <!-- Step Progress -->
+  <div class="step-progress anim-fadeup anim-fadeup-d1">
+    <div class="step-item done">
+      <div class="step-circle">✓</div>
+      <span class="step-label">Select Tests</span>
+    </div>
+    <div class="step-connector done"></div>
+    <div class="step-item done">
+      <div class="step-circle">✓</div>
+      <span class="step-label">Enter Values</span>
+    </div>
+    <div class="step-connector done"></div>
+    <div class="step-item active">
+      <div class="step-circle">3</div>
+      <span class="step-label">View Results</span>
+    </div>
+  </div>
+
+  <!-- Summary Stats -->
+  <div class="summary-bar anim-fadeup anim-fadeup-d2" id="summaryBar"></div>
+
+  <!-- Results Table -->
+  <div class="results-section anim-fadeup anim-fadeup-d2">
+    <h2 class="section-title"><span>📊</span> Test Results</h2>
+    <div class="card">
+      <div class="card-body" style="padding:0.75rem">
+        <div id="resultsTable"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Conditions -->
+  <div class="results-section anim-fadeup anim-fadeup-d3" id="conditionsSection">
+    <h2 class="section-title"><span>🔬</span> Possible Conditions</h2>
+    <div id="conditionsGrid"></div>
+  </div>
+
+  <!-- Recommended Doctors -->
+  <div class="results-section anim-fadeup anim-fadeup-d4" id="doctorsSection">
+    <h2 class="section-title"><span>🩺</span> Recommended Doctors</h2>
+    <div class="doctors-grid" id="doctorsGrid"></div>
+  </div>
+
+</main>
+
+<div id="footer-placeholder"></div>
+
+<script src="../js/shared.js"></script>
+<script src="../js/lab-database.js"></script>
+<script>
+  function initPage() {
+    const savedTests = sessionStorage.getItem('selectedTests');
+    const savedValues = sessionStorage.getItem('testValues');
+
+    if (!savedTests || !savedValues) {
+      window.location.href = 'upload-tests.html';
+      return;
+    }
+
+    const testIds = JSON.parse(savedTests);
+    const values = JSON.parse(savedValues);
+
+    // Set date
+    document.getElementById('dateLabel').textContent = new Date().toLocaleDateString('en-US', {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    });
+
+    // Analyze all tests
+    const analysisResults = testIds.map(id => analyzeTest(id, values[id])).filter(Boolean);
+
+    // Summary stats
+    const normal = analysisResults.filter(r => r.status === 'normal').length;
+    const high = analysisResults.filter(r => r.status === 'high').length;
+    const low = analysisResults.filter(r => r.status === 'low').length;
+
+    renderSummary(normal, high, low, analysisResults.length);
+    renderResultsTable(analysisResults);
+    renderConditions(analysisResults);
+    renderDoctors(analysisResults);
+  }
+
+  function renderSummary(normal, high, low, total) {
+    document.getElementById('summaryBar').innerHTML = `
+      <div class="summary-stat normal">
+        <div class="summary-stat-num">${normal}</div>
+        <div class="summary-stat-label">✓ Normal</div>
+      </div>
+      <div class="summary-stat high">
+        <div class="summary-stat-num">${high}</div>
+        <div class="summary-stat-label">↑ High</div>
+      </div>
+      <div class="summary-stat low">
+        <div class="summary-stat-num">${low}</div>
+        <div class="summary-stat-label">↓ Low</div>
+      </div>
+    `;
+  }
+
+  function renderResultsTable(results) {
+    const table = document.getElementById('resultsTable');
+
+    const statusConfig = {
+      normal: { cls: 'status-normal', icon: '✓', badge: 'badge-normal', label: 'Normal' },
+      high:   { cls: 'status-high',   icon: '↑', badge: 'badge-high',   label: 'HIGH' },
+      low:    { cls: 'status-low',    icon: '↓', badge: 'badge-low',    label: 'LOW' },
+    };
+
+    table.innerHTML = results.map((r, i) => {
+      const cfg = statusConfig[r.status];
+      return `
+        <div class="result-row ${cfg.cls}" style="animation-delay:${i * 0.04}s" class="anim-fadeup">
+          <div class="result-icon">${r.test.icon}</div>
+          <div class="result-info">
+            <div class="result-name">${r.test.name}</div>
+            <div class="result-category">${r.test.category}</div>
+          </div>
+          <div class="result-value">
+            ${r.value}
+            <div class="result-unit">${r.test.unit}</div>
+          </div>
+          <div class="result-range">
+            <strong>Normal Range</strong>
+            ${r.test.normalMin} – ${r.test.normalMax}
+          </div>
+          <div class="result-status-col">
+            <span class="badge ${cfg.badge}">${cfg.icon} ${cfg.label}</span>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderConditions(results) {
+    const conditions = getPossibleConditions(results);
+    const section = document.getElementById('conditionsSection');
+    const grid = document.getElementById('conditionsGrid');
+
+    if (conditions.length === 0) {
+      section.innerHTML = `
+        <h2 class="section-title"><span>🔬</span> Possible Conditions</h2>
+        <div class="all-normal-banner">
+          <div class="big-icon">🎉</div>
+          <h3>All Results Normal!</h3>
+          <p>Your test values are all within the expected reference ranges. Keep up the healthy habits!</p>
+        </div>`;
+      return;
+    }
+
+    grid.innerHTML = `<div class="conditions-grid">` + conditions.map(cond => `
+      <div class="condition-card">
+        <div class="condition-card-top">
+          <div class="condition-name">${cond.name}</div>
+          <div class="condition-evidence">${cond.count} indicator${cond.count > 1 ? 's' : ''}</div>
+        </div>
+        <div class="condition-tests">
+          ${cond.tests.map(t => `
+            <span class="condition-test-tag ${t.status}">
+              ${t.status === 'high' ? '↑' : '↓'} ${t.testName}
+            </span>`).join('')}
+        </div>
+      </div>
+    `).join('') + `</div>`;
+  }
+
+  async function renderDoctors(results) {
+    const conditions = getPossibleConditions(results);
+    const section = document.getElementById('doctorsSection');
+    const grid = document.getElementById('doctorsGrid');
+
+    if (conditions.length === 0) {
+      section.style.display = 'none';
+      return;
+    }
+
+    // Get needed specialties from conditions
+    const neededSpecialties = new Set();
+    conditions.forEach(cond => {
+      const specialty = CONDITION_SPECIALTY_MAP[cond.name];
+      if (specialty) neededSpecialties.add(specialty.toLowerCase());
+    });
+
+    if (neededSpecialties.size === 0) {
+      section.style.display = 'none';
+      return;
+    }
+
+    // Show loading state
+    grid.innerHTML = `<p style="color:var(--gray-400);font-size:.9rem;padding:1rem 0">Loading recommended doctors…</p>`;
+
+    try {
+      const res  = await fetch('../backend/doctors/list.php');
+      const data = await res.json();
+
+      if (!data.success || !data.doctors.length) {
+        section.style.display = 'none';
+        return;
+      }
+
+      // Filter doctors by matching specialty
+      const matched = data.doctors.filter(doc =>
+        doc.specialty && neededSpecialties.has(doc.specialty.toLowerCase())
+      );
+
+      if (matched.length === 0) {
+        section.style.display = 'none';
+        return;
+      }
+
+      grid.innerHTML = matched.map(doc => {
+        const rating  = parseFloat(doc.avg_rating) || 0;
+        const stars   = '★'.repeat(Math.floor(rating)) + (rating % 1 >= 0.5 ? '½' : '');
+        const initials = doc.name.split(' ').filter(w => w[0] === w[0]?.toUpperCase()).map(w => w[0]).join('').slice(0, 2);
+        return `
+          <a href="doctor-profile.html?id=${doc.doctor_id}" class="doctor-card">
+            <div class="doctor-card-top">
+              <div class="doctor-avatar" style="background:var(--teal-800)">${initials}</div>
+              <div class="doctor-info">
+                <div class="doctor-name">${doc.name}</div>
+                <div class="doctor-specialty">${doc.specialty}</div>
+                <div class="doctor-rating">
+                  <span class="stars">${stars || '☆☆☆☆☆'}</span>
+                  <span>${rating ? rating + ' (' + doc.total_reviews + ' reviews)' : 'No reviews yet'}</span>
+                </div>
+              </div>
+            </div>
+            <div class="doctor-details">
+              <div class="doctor-details-row"><span class="icon">🏥</span><span>${doc.clinic || '—'}</span></div>
+              <div class="doctor-details-row"><span class="icon">📍</span><span>${doc.clinic_address || '—'}</span></div>
+              <div class="doctor-details-row"><span class="icon">📞</span><span>${doc.phone || '—'}</span></div>
+              <div class="doctor-details-row"><span class="icon">💰</span><span>$${doc.consultation_price || '—'} consultation</span></div>
+            </div>
+            <div class="doctor-footer">
+              <span class="view-profile-btn">
+                View Profile
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </span>
+            </div>
+          </a>`;
+      }).join('');
+
+    } catch (err) {
+      console.error('Failed to load doctors:', err);
+      section.style.display = 'none';
+    }
+  }
+
+  initPage();
+</script>
+
+</body>
+</html>

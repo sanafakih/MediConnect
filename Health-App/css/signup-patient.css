@@ -1,0 +1,148 @@
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    padding-top: 60px;
+}
+
+
+
+.wave-container {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    z-index: -2;
+    overflow: hidden;
+}
+
+.wave {
+    position: absolute;
+    width: 200%;
+    height: 200%;
+    border-radius: 40%;
+    opacity: 0.4;
+}
+
+.wave1 {
+    background: rgba(56, 182, 168, 0.15);
+    animation: moveWave 15s linear infinite;
+}
+
+.wave2 {
+    background: rgba(46, 134, 171, 0.12);
+    animation: moveWave 20s linear infinite reverse;
+}
+
+.wave3 {
+    background: rgba(56, 182, 168, 0.08);
+    animation: moveWave 25s linear infinite;
+}
+
+
+@keyframes moveWave {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+
+
+.signup-container {
+    width: 380px;
+    margin: 80px auto;
+    padding: 30px;
+
+   
+    background: rgba(255, 255, 255, 0.65);
+    backdrop-filter: blur(12px);
+
+    border-radius: 15px;
+    text-align: center;
+
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+
+
+.signup-container h1 {
+    color: #2E86AB;
+}
+
+
+.signup-container p {
+    font-size: 14px;
+    margin-bottom: 20px;
+}
+
+
+.signup-container input,
+.signup-container select {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+
+    border: 1px solid #ddd;
+    border-radius: 8px;
+
+    outline: none;
+    transition: 0.3s;
+}
+
+
+.signup-container input:focus,
+.signup-container select:focus {
+    border-color: #38B6A8;
+    box-shadow: 0 0 5px rgba(56, 182, 168, 0.4);
+}
+
+
+.signup-container button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 10px;
+
+    background: linear-gradient(135deg, #38B6A8, #2E86AB);
+    color: white;
+
+    border: none;
+    border-radius: 8px;
+
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+
+.signup-container button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 20px rgba(56, 182, 168, 0.3);
+}
+
+
+.links {
+    margin-top: 15px;
+    font-size: 12px;
+}
+
+.links a {
+    text-decoration: none;
+    color: #2E86AB;
+}
+.footer {
+    text-align: center;
+    padding: 20px;
+
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(10px);
+
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+
+    margin-top: 60px;
+
+    color: #2E86AB;
+    font-size: 14px;
+}
+.footer p {
+    transition: 0.3s;
+}
+
+.footer p:hover {
+    color: #38B6A8;
+}

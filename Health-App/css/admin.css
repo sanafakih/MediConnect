@@ -1,0 +1,137 @@
+/* ── ADMIN LAYOUT (shared across all admin pages) ── */
+
+body { background: var(--gray-50); }
+
+.admin-layout { display: flex; min-height: calc(100vh - var(--nav-h)); }
+
+/* ── SIDEBAR ── */
+.admin-sidebar {
+  width: 240px; flex-shrink: 0;
+  background: var(--teal-900);
+  display: flex; flex-direction: column;
+  padding: 1.5rem 0;
+  position: sticky; top: var(--nav-h);
+  height: calc(100vh - var(--nav-h));
+  overflow-y: auto;
+}
+
+.sidebar-section-label {
+  font-size: .68rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .1em;
+  color: rgba(255,255,255,.28);
+  padding: .65rem 1.5rem .3rem;
+  margin-top: .25rem;
+}
+
+.sidebar-link {
+  display: flex; align-items: center; gap: .7rem;
+  padding: .62rem 1.5rem;
+  color: rgba(255,255,255,.6); text-decoration: none;
+  font-size: .875rem; font-weight: 500;
+  border-left: 3px solid transparent;
+  transition: var(--t);
+}
+.sidebar-link:hover { background: rgba(255,255,255,.07); color: var(--white); }
+.sidebar-link.active { background: rgba(255,255,255,.1); color: var(--white); border-left-color: var(--teal-400); }
+.sidebar-link .sl-icon { font-size: 1rem; width: 20px; text-align: center; }
+.sidebar-badge {
+  margin-left: auto;
+  background: var(--coral-500); color: var(--white);
+  font-size: .68rem; font-weight: 700;
+  padding: .15rem .52rem; border-radius: var(--r-full);
+}
+.sidebar-badge.green { background: var(--green-600); }
+
+/* ── ADMIN MAIN ── */
+.admin-main { flex: 1; padding: 2rem; min-width: 0; }
+
+.admin-page-hd { margin-bottom: 2rem; display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.admin-page-hd-text h1 { font-family: var(--font-display); font-size: 1.8rem; color: var(--teal-900); margin-bottom: .2rem; }
+.admin-page-hd-text p  { font-size: .9rem; color: var(--gray-500); }
+
+/* ── TABLE ── */
+.admin-table-wrap { overflow-x: auto; }
+.admin-table { width: 100%; border-collapse: collapse; }
+.admin-table th {
+  font-size: .72rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .07em;
+  color: var(--gray-400); padding: .7rem 1rem;
+  text-align: left; border-bottom: 1px solid var(--gray-200);
+  background: var(--gray-50); white-space: nowrap;
+}
+.admin-table td {
+  padding: .9rem 1rem; border-bottom: 1px solid var(--gray-100);
+  font-size: .875rem; color: var(--gray-700); vertical-align: middle;
+}
+.admin-table tr:last-child td { border-bottom: none; }
+.admin-table tbody tr:hover td { background: var(--teal-50); }
+
+/* status pills */
+.spill { display: inline-flex; align-items: center; gap: .28rem; padding: .22rem .65rem; border-radius: var(--r-full); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.spill-approved { background: var(--green-100); color: var(--green-700); }
+.spill-pending  { background: var(--amber-100); color: var(--amber-500); }
+.spill-rejected { background: var(--coral-100); color: var(--coral-500); }
+.spill-active   { background: var(--teal-100);  color: var(--teal-700);  }
+.spill-inactive { background: var(--gray-100);  color: var(--gray-500);  }
+
+/* row action buttons */
+.tbl-actions { display: flex; gap: .3rem; flex-wrap: wrap; }
+.tbl-btn { padding: .3rem .7rem; border-radius: var(--r-sm); font-size: .75rem; font-weight: 600; font-family: var(--font-body); cursor: pointer; border: none; transition: var(--t); white-space: nowrap; }
+.tbl-btn-approve { background: var(--green-100);  color: var(--green-700); }
+.tbl-btn-approve:hover { background: var(--green-600); color: var(--white); }
+.tbl-btn-reject  { background: var(--coral-100);  color: var(--coral-500); }
+.tbl-btn-reject:hover  { background: var(--coral-500); color: var(--white); }
+.tbl-btn-edit    { background: var(--teal-50);    color: var(--teal-700);  }
+.tbl-btn-edit:hover    { background: var(--teal-200); }
+.tbl-btn-delete  { background: var(--gray-100);   color: var(--gray-500);  }
+.tbl-btn-delete:hover  { background: var(--coral-100); color: var(--coral-500); }
+.tbl-btn-view    { background: var(--teal-50);    color: var(--teal-700);  }
+.tbl-btn-view:hover    { background: var(--teal-200); }
+
+/* avatar mini */
+.tbl-av { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: .78rem; font-weight: 700; color: var(--white); flex-shrink: 0; }
+
+/* search+filter bar */
+.admin-filter-bar {
+  background: var(--white); border: 1.5px solid var(--gray-200);
+  border-radius: var(--r-lg); padding: 1rem 1.25rem;
+  display: flex; gap: .85rem; align-items: center;
+  flex-wrap: wrap; margin-bottom: 1.25rem;
+  box-shadow: var(--sh-sm);
+}
+.search-wrap { position: relative; flex: 1; min-width: 200px; }
+.search-wrap svg { position: absolute; left: .8rem; top: 50%; transform: translateY(-50%); color: var(--gray-400); pointer-events: none; }
+.search-wrap .input { padding-left: 2.4rem; height: 38px; font-size: .875rem; }
+.filter-sel { padding: .48rem .85rem; border-radius: var(--r-sm); border: 1.5px solid var(--gray-200); font-family: var(--font-body); font-size: .85rem; color: var(--gray-700); background: var(--white); cursor: pointer; outline: none; transition: border-color var(--t); height: 38px; }
+.filter-sel:focus { border-color: var(--teal-400); }
+.results-label { font-size: .8rem; color: var(--gray-400); white-space: nowrap; }
+
+/* Modal overlay */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(10,46,53,.55);
+  z-index: 800; display: flex; align-items: center; justify-content: center;
+  padding: 1rem; opacity: 0; pointer-events: none; transition: opacity var(--t);
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal-box {
+  background: var(--white); border-radius: var(--r-xl);
+  padding: 2rem; width: 100%; max-width: 540px;
+  box-shadow: var(--sh-xl);
+  transform: translateY(20px); transition: transform var(--t);
+}
+.modal-overlay.open .modal-box { transform: translateY(0); }
+.modal-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+.modal-hd h2 { font-family: var(--font-display); font-size: 1.4rem; color: var(--teal-900); }
+.modal-close { background: var(--gray-100); border: none; width: 32px; height: 32px; border-radius: var(--r-full); cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; transition: var(--t); }
+.modal-close:hover { background: var(--coral-100); color: var(--coral-500); }
+.modal-footer { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--gray-200); }
+
+/* Confirm dialog variant */
+.confirm-icon { font-size: 3rem; text-align: center; margin-bottom: 1rem; }
+.confirm-msg  { text-align: center; color: var(--gray-600); font-size: .9rem; line-height: 1.65; }
+.confirm-msg strong { color: var(--gray-900); }
+
+@media (max-width: 768px) {
+  .admin-sidebar { display: none; }
+  .admin-main { padding: 1.25rem 1rem; }
+}

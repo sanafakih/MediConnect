@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Admin Dashboard — MediConnect</title>
+  <link rel="stylesheet" href="../css/shared.css"/>
+  <link rel="stylesheet" href="../css/admin.css"/>
+  <style>
+    .navbar { position: sticky !important; top: 0; z-index: 1000; }
+.admin-sidebar { top: 0; }
+    .admin-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:2rem; }
+    .astat { background:var(--white); border:1.5px solid var(--gray-200); border-radius:var(--r-lg); padding:1.4rem; box-shadow:var(--sh-sm); transition:var(--t); }
+    .astat:hover { transform:translateY(-2px); box-shadow:var(--sh-md); }
+    .astat-top { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:.6rem; }
+    .astat-icon { width:40px; height:40px; border-radius:var(--r-sm); display:flex; align-items:center; justify-content:center; font-size:1.1rem; }
+    .astat-num { font-family:var(--font-display); font-size:2rem; color:var(--teal-900); line-height:1; margin-bottom:.15rem; }
+    .astat-label { font-size:.8rem; color:var(--gray-500); }
+    .astat-sub { font-size:.75rem; font-weight:600; margin-top:.2rem; }
+    .admin-content { display:grid; grid-template-columns:1fr 360px; gap:1.5rem; }
+    .pending-row { display:flex; align-items:center; gap:.85rem; padding:.85rem 1rem; border-bottom:1px solid var(--gray-100); transition:var(--t); }
+    .pending-row:last-child { border-bottom:none; }
+    .pending-row:hover { background:var(--teal-50); }
+    .pending-av { width:36px; height:36px; border-radius:var(--r-sm); background:var(--teal-800); color:var(--white); display:flex; align-items:center; justify-content:center; font-size:.8rem; font-weight:700; flex-shrink:0; }
+    .pending-info { flex:1; min-width:0; }
+    .pending-name { font-size:.875rem; font-weight:700; color:var(--gray-900); }
+    .pending-detail { font-size:.75rem; color:var(--gray-400); }
+    .pending-actions { display:flex; gap:.35rem; }
+    .tbl-btn { padding:.3rem .7rem; border-radius:var(--r-sm); font-size:.75rem; font-weight:600; font-family:var(--font-body); cursor:pointer; border:none; transition:var(--t); }
+    .tbl-btn-approve { background:var(--green-100); color:var(--green-700); }
+    .tbl-btn-approve:hover { background:var(--green-400); color:var(--white); }
+    .tbl-btn-reject { background:var(--coral-100); color:var(--coral-500); }
+    .tbl-btn-reject:hover { background:var(--coral-500); color:var(--white); }
+    .quick-stat-list { display:flex; flex-direction:column; gap:0; }
+    .quick-stat-item { display:flex; align-items:center; justify-content:space-between; padding:.75rem 0; border-bottom:1px solid var(--gray-100); }
+    .quick-stat-item:last-child { border-bottom:none; }
+    .quick-stat-left { display:flex; align-items:center; gap:.6rem; }
+    .quick-stat-icon { font-size:1rem; }
+    .quick-stat-label { font-size:.84rem; color:var(--gray-600); }
+    .quick-stat-val { font-size:.95rem; font-weight:700; color:var(--teal-800); }
+    .admin-links { display:flex; flex-direction:column; gap:.5rem; margin-top:1rem; }
+    .admin-link { display:flex; align-items:center; gap:.75rem; padding:.75rem 1rem; background:var(--gray-50); border-radius:var(--r-md); border:1px solid var(--gray-100); text-decoration:none; color:inherit; transition:var(--t); }
+    .admin-link:hover { background:var(--teal-50); border-color:var(--teal-300); transform:translateX(3px); }
+    .admin-link-icon { font-size:1.1rem; }
+    .admin-link-text { flex:1; font-size:.84rem; font-weight:600; color:var(--gray-700); }
+    .admin-link-arrow { color:var(--teal-500); font-weight:700; }
+    @media(max-width:1100px){ .admin-stats{grid-template-columns:repeat(2,1fr);} .admin-content{grid-template-columns:1fr;} }
+  </style>
+</head>
+<body>
+<div id="nav-root"></div>
+
+<div class="admin-layout">
+  <aside class="admin-sidebar" id="adminSidebar"></aside>
+
+  <main class="admin-main">
+    <div class="admin-page-hd au">
+      <h1>Admin Dashboard</h1>
+      <p>Platform overview and pending actions</p>
+    </div>
+
+    <div class="admin-stats" id="statsGrid"></div>
+
+    <div class="admin-content">
+      <div>
+        <div class="card au" id="pendingCard"></div>
+        <div class="card au" style="margin-top:1.5rem" id="testsCard"></div>
+      </div>
+      <div>
+        <div class="card au" id="overviewCard"></div>
+        <div class="card au" style="margin-top:1.5rem" id="linksCard"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="foot-root"></div>
+<script src="../js/shared.js"></script>
+<script>
+var stats = {};
+var pendingDoctors = [];
+
+function buildSidebar(active) {
+  var links = [
+    { href:'admin-dashboard.html', icon:'⊞', label:'Dashboard' },
+    { href:'admin-doctors.html',   icon:'🩺', label:'Doctors' },
+    { href:'admin-patients.html',  icon:'👥', label:'Patients' },
+    { href:'admin-tests.html',     icon:'🧪', label:'Lab Tests' },
+    { href:'admin-reviews.html',   icon:'💬', label:'Reviews' },
+  ];
+  var html = '<div class="sidebar-section-label">Overview</div>';
+  html += sideLink(links[0], active);
+  html += '<div class="sidebar-section-label" style="margin-top:.5rem">Manage</div>';
+  for (var i = 1; i < links.length; i++) html += sideLink(links[i], active);
+  html += '<div class="sidebar-section-label" style="margin-top:.5rem">System</div>';
+  html += '<a href="#" class="sidebar-link" onclick="mcLogout(event)"><span class="sl-icon">↩</span> Logout</a>';
+  return html;
+}
+
+function sideLink(l, active) {
+  var isActive = l.href.indexOf(active) !== -1;
+  return '<a href="../html/' + l.href + '" class="sidebar-link ' + (isActive?'active':'') + '"><span class="sl-icon">' + l.icon + '</span>' + l.label + '</a>';
+}
+
+async function initDashboard() {
+  var session = null;
+  try { session = JSON.parse(localStorage.getItem('mc_session')); } catch(e) {}
+  if (!session || session.role !== 'admin') { window.location.href = 'admin-login.html'; return; }
+
+  document.getElementById('adminSidebar').innerHTML = buildSidebar('admin-dashboard');
+
+  try {
+    var res1 = await fetch('../backend/admin/dashboard-stats.php');
+    var data1 = await res1.json();
+    if (data1.success) stats = data1.stats;
+
+    var res2 = await fetch('../backend/admin/get-doctors.php');
+    var data2 = await res2.json();
+    if (data2.success) {
+      pendingDoctors = data2.doctors.filter(function(d) { return d.status === 'Pending'; });
+    }
+
+    renderStats();
+    renderPending();
+    renderOverview();
+    renderLinks();
+    renderTests();
+  } catch(err) {
+    console.error(err);
+  }
+}
+
+function renderStats() {
+  document.getElementById('statsGrid').innerHTML =
+    '<div class="astat"><div class="astat-top"><div class="astat-icon" style="background:var(--teal-50)">👥</div></div><div class="astat-num">' + (stats.total_patients || 0) + '</div><div class="astat-label">Total Patients</div></div>' +
+    '<div class="astat"><div class="astat-top"><div class="astat-icon" style="background:var(--green-100)">🩺</div><span style="font-size:.75rem;color:var(--amber-500);font-weight:600">' + (stats.pending_doctors || 0) + ' pending</span></div><div class="astat-num">' + (stats.approved_doctors || 0) + '</div><div class="astat-label">Approved Doctors</div></div>' +
+    '<div class="astat"><div class="astat-top"><div class="astat-icon" style="background:var(--amber-100)">💬</div></div><div class="astat-num">' + (stats.total_reviews || 0) + '</div><div class="astat-label">Total Reviews</div></div>' +
+    '<div class="astat"><div class="astat-top"><div class="astat-icon" style="background:var(--teal-50)">⭐</div></div><div class="astat-num">' + (stats.avg_rating || '—') + '</div><div class="astat-label">Average Rating</div></div>';
+}
+
+function renderPending() {
+  var html = '<div class="card-hd"><div class="card-hd-icon">⏳</div><div><h2>Pending Doctor Approvals</h2></div><a href="admin-doctors.html" class="btn btn-outline" style="margin-left:auto;font-size:.8rem;padding:.4rem .9rem">View All</a></div>';
+  html += '<div class="card-bd" style="padding:0">';
+
+  if (pendingDoctors.length === 0) {
+    html += '<div style="text-align:center;padding:2rem;color:var(--gray-400);font-size:.9rem">✅ No pending approvals</div>';
+  } else {
+    pendingDoctors.forEach(function(d) {
+      var initials = d.name.split(' ').map(function(w){return w[0];}).join('').slice(0,2).toUpperCase();
+      html += '<div class="pending-row" id="pending-' + d.doctor_id + '">' +
+        '<div class="pending-av">' + initials + '</div>' +
+        '<div class="pending-info"><div class="pending-name">' + d.name + '</div><div class="pending-detail">' + (d.specialty || '—') + ' • ' + d.email + '</div></div>' +
+        '<div class="pending-actions">' +
+          '<button class="tbl-btn tbl-btn-approve" onclick="approveDoc(' + d.doctor_id + ')">✓ Approve</button>' +
+          '<button class="tbl-btn tbl-btn-reject" onclick="rejectDoc(' + d.doctor_id + ')">✕ Reject</button>' +
+        '</div>' +
+      '</div>';
+    });
+  }
+  html += '</div>';
+  document.getElementById('pendingCard').innerHTML = html;
+}
+
+function renderOverview() {
+  document.getElementById('overviewCard').innerHTML =
+    '<div class="card-hd"><div class="card-hd-icon">📊</div><div><h2>Platform Overview</h2></div></div>' +
+    '<div class="card-bd">' +
+      '<div class="quick-stat-list">' +
+        '<div class="quick-stat-item"><div class="quick-stat-left"><span class="quick-stat-icon">👥</span><span class="quick-stat-label">Total Patients</span></div><span class="quick-stat-val">' + (stats.total_patients || 0) + '</span></div>' +
+        '<div class="quick-stat-item"><div class="quick-stat-left"><span class="quick-stat-icon">🩺</span><span class="quick-stat-label">Total Doctors</span></div><span class="quick-stat-val">' + (stats.total_doctors || 0) + '</span></div>' +
+        '<div class="quick-stat-item"><div class="quick-stat-left"><span class="quick-stat-icon">🏥</span><span class="quick-stat-label">Clinics</span></div><span class="quick-stat-val">' + (stats.total_clinics || 0) + '</span></div>' +
+        '<div class="quick-stat-item"><div class="quick-stat-left"><span class="quick-stat-icon">🔬</span><span class="quick-stat-label">Specialties</span></div><span class="quick-stat-val">' + (stats.total_specialties || 0) + '</span></div>' +
+        '<div class="quick-stat-item"><div class="quick-stat-left"><span class="quick-stat-icon">💬</span><span class="quick-stat-label">Reviews</span></div><span class="quick-stat-val">' + (stats.total_reviews || 0) + '</span></div>' +
+      '</div>' +
+    '</div>';
+}
+
+function renderLinks() {
+  document.getElementById('linksCard').innerHTML =
+    '<div class="card-hd"><div class="card-hd-icon">⚡</div><div><h2>Quick Actions</h2></div></div>' +
+    '<div class="card-bd">' +
+      '<div class="admin-links">' +
+        '<a href="admin-doctors.html" class="admin-link"><span class="admin-link-icon">🩺</span><span class="admin-link-text">Manage Doctors</span><span class="admin-link-arrow">→</span></a>' +
+       '<a href="admin-tests.html" class="admin-link"><span class="admin-link-icon">🧪</span><span class="admin-link-text">View Lab Tests</span><span class="admin-link-arrow">→</span></a>' +
+        '<a href="admin-reviews.html" class="admin-link"><span class="admin-link-icon">💬</span><span class="admin-link-text">View All Reviews</span><span class="admin-link-arrow">→</span></a>' +
+      '</div>' +
+    '</div>';
+}
+
+async function renderTests() {
+  try {
+    var res = await fetch('../backend/admin/get-tests.php');
+    var data = await res.json();
+    if (!data.success) return;
+
+    var html = '<div class="card-hd"><div class="card-hd-icon">🧪</div><div><h2>Lab Test Ranges</h2><p>Edit normal min/max values</p></div><a href="admin-tests.html" class="btn btn-outline" style="margin-left:auto;font-size:.8rem;padding:.4rem .9rem">View All</a></div>';
+    html += '<div class="card-bd" style="padding:0"><table class="admin-table"><thead><tr><th>Test</th><th>Min</th><th>Max</th><th>Unit</th><th>Specialty</th></tr></thead><tbody>';
+    data.tests.slice(0, 8).forEach(function(t) {
+      html += '<tr><td style="font-weight:600">' + t.test_name + '</td><td>' + t.normal_min + '</td><td>' + t.normal_max + '</td><td>' + (t.unit || '—') + '</td><td style="font-size:.8rem;color:var(--teal-600)">' + (t.specialty || '—') + '</td></tr>';
+    });
+    html += '</tbody></table></div>';
+    document.getElementById('testsCard').innerHTML = html;
+  } catch(err) {}
+}
+
+async function approveDoc(id) {
+  try {
+    var res = await fetch('../backend/admin/doctor-status.php', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ doctor_id: id, status: 'Approved' })
+    });
+    var data = await res.json();
+    if (data.success) {
+      showToast('Doctor approved! ✓');
+      initDashboard();
+    } else {
+      showToast(data.message || 'Failed', 'error');
+    }
+  } catch(err) { showToast('Network error', 'error'); }
+}
+
+async function rejectDoc(id) {
+  try {
+    var res = await fetch('../backend/admin/doctor-status.php', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ doctor_id: id, status: 'Rejected' })
+    });
+    var data = await res.json();
+    if (data.success) {
+      showToast('Doctor rejected');
+      initDashboard();
+    } else {
+      showToast(data.message || 'Failed', 'error');
+    }
+  } catch(err) { showToast('Network error', 'error'); }
+}
+
+initDashboard();
+</script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Create Account — MediConnect</title>
+  <link rel="stylesheet" href="../css/shared.css"/>
+  <style>
+    body { background: linear-gradient(148deg, var(--teal-950) 0%, var(--teal-800) 100%); min-height: 100vh; }
+
+    .choose-wrap {
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 2rem;
+    }
+
+    .choose-logo {
+      display: flex; align-items: center; gap: .6rem;
+      text-decoration: none; margin-bottom: 3rem;
+    }
+    .choose-logo-mark {
+      width: 40px; height: 40px; border-radius: 11px;
+      background: linear-gradient(135deg, var(--teal-400), var(--teal-300));
+      display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+    }
+    .choose-logo-text {
+      font-family: var(--font-display); font-size: 1.5rem; color: var(--white);
+    }
+    .choose-logo-text b { color: var(--teal-300); font-weight: 400; font-style: italic; }
+
+    .choose-box {
+      width: 100%; max-width: 640px;
+      background: rgba(255,255,255,.04);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: var(--r-xl);
+      padding: 3rem 2.5rem;
+      text-align: center;
+    }
+
+    .choose-box h1 {
+      font-family: var(--font-display);
+      font-size: 2rem; color: var(--white);
+      margin-bottom: .6rem;
+    }
+    .choose-box p { color: rgba(255,255,255,.55); font-size: .95rem; margin-bottom: 2.5rem; }
+
+    .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 2rem; }
+
+    .role-card {
+      background: rgba(255,255,255,.06);
+      border: 2px solid rgba(255,255,255,.1);
+      border-radius: var(--r-lg);
+      padding: 2rem 1.5rem;
+      cursor: pointer; text-decoration: none;
+      transition: var(--t);
+      display: flex; flex-direction: column; align-items: center; gap: .75rem;
+    }
+    .role-card:hover {
+      border-color: var(--teal-400);
+      background: rgba(39,167,186,.12);
+      transform: translateY(-3px);
+      box-shadow: 0 12px 36px rgba(0,0,0,.3);
+    }
+    .role-card.selected {
+      border-color: var(--teal-400);
+      background: rgba(39,167,186,.15);
+      box-shadow: 0 0 0 4px rgba(39,167,186,.2);
+    }
+
+    .role-icon {
+      width: 68px; height: 68px; border-radius: var(--r-lg);
+      background: rgba(255,255,255,.08);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; transition: var(--t);
+    }
+    .role-card:hover .role-icon,
+    .role-card.selected .role-icon { background: rgba(39,167,186,.25); }
+
+    .role-title { font-size: 1.1rem; font-weight: 700; color: var(--white); }
+    .role-desc  { font-size: .83rem; color: rgba(255,255,255,.5); line-height: 1.55; text-align: center; }
+
+    .role-features { list-style: none; margin-top: .5rem; display: flex; flex-direction: column; gap: .3rem; }
+    .role-features li {
+      font-size: .78rem; color: rgba(255,255,255,.45);
+      display: flex; align-items: center; gap: .4rem;
+      justify-content: center;
+    }
+    .role-features li::before { content: '✓'; color: var(--teal-400); font-weight: 700; }
+
+    .choose-signin {
+      font-size: .86rem; color: rgba(255,255,255,.45);
+    }
+    .choose-signin a { color: var(--teal-300); text-decoration: none; font-weight: 600; }
+    .choose-signin a:hover { color: var(--teal-200); }
+  </style>
+</head>
+<body>
+
+<div class="choose-wrap">
+
+  <a href="index.html" class="choose-logo au">
+    <div class="choose-logo-mark">🏥</div>
+    <span class="choose-logo-text">Medi<b>Connect</b></span>
+  </a>
+
+  <div class="choose-box au au-1">
+    <h1>Create Your Account</h1>
+    <p>Choose how you'd like to use MediConnect</p>
+
+    <div class="role-grid">
+      <a href="signup-patient.html" class="role-card">
+        <div class="role-icon">🧑‍⚕️</div>
+        <div class="role-title">I'm a Patient</div>
+        <div class="role-desc">Upload my test results, understand my health</div>
+        <ul class="role-features">
+          <li>Upload lab results</li>
+          <li>Upload X-rays</li>
+          <li>Get condition insights</li>
+          <li>Find specialist doctors</li>
+        </ul>
+      </a>
+
+      <a href="signup-doctor.html" class="role-card">
+        <div class="role-icon">👨‍⚕️</div>
+        <div class="role-title">I'm a Doctor</div>
+        <div class="role-desc">Create my profile and receive patient referrals</div>
+        <ul class="role-features">
+          <li>Professional profile</li>
+          <li>Patient reviews</li>
+          <li>Appointment requests</li>
+          <li>Verified badge</li>
+        </ul>
+      </a>
+    </div>
+
+    <p class="choose-signin">Already have an account? <a href="login.html">Sign in</a></p>
+  </div>
+
+</div>
+
+</body>
+</html>

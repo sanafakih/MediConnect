@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enter Test Values – MediConnect</title>
+  <link rel="stylesheet" href="../css/shared.css" />
+  <style>
+    .tests-summary-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.5rem;
+      font-size: 0.875rem;
+      color: var(--gray-500);
+    }
+    .tests-summary-header strong { color: var(--gray-800); }
+    .values-table { display: flex; flex-direction: column; gap: 0; }
+    .values-row {
+      display: grid;
+      grid-template-columns: 40px 1fr 180px 120px;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 0;
+      border-bottom: 1px solid var(--gray-100);
+      animation: fadeUp 0.35s cubic-bezier(0.4,0,0.2,1) both;
+    }
+    .values-row:first-child { padding-top: 0; }
+    .values-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .row-icon { font-size: 1.4rem; text-align: center; }
+    .row-name { font-size: 0.9rem; font-weight: 600; color: var(--gray-800); margin-bottom: 0.15rem; }
+    .row-category { font-size: 0.75rem; color: var(--gray-400); }
+    .row-input-wrap { position: relative; display: flex; align-items: center; }
+    .row-input { padding-right: 3.5rem; height: 40px; font-size: 1rem; font-weight: 600; text-align: right; }
+    .row-unit { position: absolute; right: 0.75rem; font-size: 0.75rem; color: var(--gray-400); pointer-events: none; font-weight: 400; }
+    .row-normal { font-size: 0.75rem; color: var(--gray-400); text-align: center; line-height: 1.4; }
+    .row-normal strong { display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.15rem; }
+    .preview-badge { margin-top: 0.25rem; display: flex; justify-content: flex-end; }
+    .fill-progress { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1.75rem; border-bottom: 1px solid var(--gray-100); background: var(--gray-50); }
+    .fill-bar-wrap { flex: 1; height: 6px; background: var(--gray-200); border-radius: 3px; overflow: hidden; }
+    .fill-bar { height: 100%; background: linear-gradient(90deg, var(--teal-500), var(--teal-400)); border-radius: 3px; transition: width 0.3s ease; }
+    .fill-label { font-size: 0.8rem; color: var(--gray-500); white-space: nowrap; min-width: 80px; text-align: right; }
+    .action-bar { position: sticky; bottom: 0; background: var(--white); border-top: 1px solid var(--gray-200); padding: 1rem 1.75rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; box-shadow: 0 -4px 20px rgba(0,0,0,0.07); z-index: 50; }
+    .required-note { font-size: 0.8rem; color: var(--gray-400); }
+    .required-note strong { color: var(--coral-500); }
+    @media (max-width: 600px) {
+      .values-row { grid-template-columns: 32px 1fr; grid-template-rows: auto auto; }
+      .row-normal { text-align: left; grid-column: 2; }
+      .row-input-wrap { grid-column: 2; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="navbar-placeholder"></div>
+
+<main class="page-content anim-fadeup">
+
+  <div class="page-header">
+    <a href="upload-tests.html" class="back-btn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      Back to Test Selection
+    </a>
+    <div class="page-header-text">
+      <h1>Enter Your Test Values</h1>
+      <p>Fill in the results exactly as shown on your lab report</p>
+    </div>
+  </div>
+
+  <div class="step-progress anim-fadeup anim-fadeup-d1">
+    <div class="step-item done" id="step1">
+      <div class="step-circle">✓</div>
+      <span class="step-label">Select Tests</span>
+    </div>
+    <div class="step-connector done" id="connector1"></div>
+    <div class="step-item active" id="step2">
+      <div class="step-circle">2</div>
+      <span class="step-label">Enter Values</span>
+    </div>
+    <div class="step-connector" id="connector2"></div>
+    <div class="step-item" id="step3">
+      <div class="step-circle">3</div>
+      <span class="step-label">View Results</span>
+    </div>
+  </div>
+
+  <div class="card anim-fadeup anim-fadeup-d2">
+    <div class="fill-progress">
+      <span style="font-size:0.8rem;color:var(--gray-500);white-space:nowrap;">Values filled</span>
+      <div class="fill-bar-wrap">
+        <div class="fill-bar" id="fillBar" style="width:0%"></div>
+      </div>
+      <span class="fill-label" id="fillLabel">0 / 0</span>
+    </div>
+    <div class="card-body">
+      <div class="values-table" id="valuesTable"></div>
+    </div>
+  </div>
+
+</main>
+
+<div class="action-bar">
+  <span class="required-note">Fill all values before proceeding. <strong>Required: *</strong></span>
+  <div style="display:flex;gap:0.75rem;align-items:center;">
+    <span id="missingNote" style="font-size:0.8rem;color:var(--coral-500);"></span>
+    <button class="btn btn-primary btn-lg" id="nextBtn" onclick="goToResults()" disabled>
+      View Results
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+    </button>
+  </div>
+</div>
+
+<div id="footer-placeholder"></div>
+
+<script src="../js/shared.js"></script>
+<script src="../js/lab-database.js"></script>
+<script>
+  var selectedTestIds = [];
+
+  function initPage() {
+    var saved = sessionStorage.getItem('selectedTests');
+    if (!saved) {
+      window.location.href = 'upload-tests.html';
+      return;
+    }
+    selectedTestIds = JSON.parse(saved);
+    if (selectedTestIds.length === 0) {
+      window.location.href = 'upload-tests.html';
+      return;
+    }
+    renderTable();
+    updateProgress();
+  }
+
+  function renderTable() {
+    var table = document.getElementById('valuesTable');
+    table.innerHTML = selectedTestIds.map(function(id, idx) {
+      var test = LAB_TESTS_DB[id];
+      if (!test) return '';
+      var delay = idx * 0.05;
+      return '<div class="values-row" style="animation-delay:' + delay + 's">' +
+        '<div class="row-icon">' + test.icon + '</div>' +
+        '<div class="row-info">' +
+          '<div class="row-name">' + test.name + ' *</div>' +
+          '<div class="row-category">' + test.category + '</div>' +
+          '<div class="preview-badge" id="badge-' + id + '"></div>' +
+        '</div>' +
+        '<div class="row-input-wrap">' +
+          '<input type="number" class="input-field row-input" id="input-' + id + '" placeholder="0" step="any" oninput="onValueChange(\'' + id + '\')" onkeydown="handleEnter(event, ' + idx + ')"/>' +
+          '<span class="row-unit">' + test.unit + '</span>' +
+        '</div>' +
+        '<div class="row-normal"><strong>Normal Range</strong>' + test.normalMin + ' – ' + test.normalMax + ' ' + test.unit + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function onValueChange(id) {
+    var input = document.getElementById('input-' + id);
+    var badgeEl = document.getElementById('badge-' + id);
+    var val = parseFloat(input.value);
+    var test = LAB_TESTS_DB[id];
+    if (input.value === '' || isNaN(val)) {
+      badgeEl.innerHTML = '';
+      input.style.borderColor = '';
+    } else {
+      var result = analyzeTest(id, val);
+      var statusConfig = {
+        normal: { cls: 'badge-normal', icon: '✓', label: 'Normal' },
+        high:   { cls: 'badge-high',   icon: '↑', label: 'High' },
+        low:    { cls: 'badge-low',    icon: '↓', label: 'Low' },
+      };
+      var cfg = statusConfig[result.status];
+      badgeEl.innerHTML = '<span class="badge ' + cfg.cls + '">' + cfg.icon + ' ' + cfg.label + '</span>';
+      input.style.borderColor = result.status === 'normal' ? 'var(--green-400)' : result.status === 'high' ? 'var(--coral-400)' : 'var(--amber-400)';
+    }
+    updateProgress();
+  }
+
+  function updateProgress() {
+    var filled = selectedTestIds.filter(function(id) {
+      var inp = document.getElementById('input-' + id);
+      return inp && inp.value !== '' && !isNaN(parseFloat(inp.value));
+    });
+    var total = selectedTestIds.length;
+    var pct = total > 0 ? (filled.length / total) * 100 : 0;
+    document.getElementById('fillBar').style.width = pct + '%';
+    document.getElementById('fillLabel').textContent = filled.length + ' / ' + total;
+    var nextBtn = document.getElementById('nextBtn');
+    var missing = total - filled.length;
+    nextBtn.disabled = missing > 0;
+    var note = document.getElementById('missingNote');
+    note.textContent = missing > 0 ? missing + ' value' + (missing > 1 ? 's' : '') + ' missing' : '';
+  }
+
+  function handleEnter(e, idx) {
+    if (e.key === 'Enter' && idx < selectedTestIds.length - 1) {
+      var nextId = selectedTestIds[idx + 1];
+      var el = document.getElementById('input-' + nextId);
+      if (el) el.focus();
+    }
+  }
+
+  function goToResults() {
+    var values = {};
+    selectedTestIds.forEach(function(id) {
+      var inp = document.getElementById('input-' + id);
+      if (inp) values[id] = parseFloat(inp.value);
+    });
+    sessionStorage.setItem('testValues', JSON.stringify(values));
+    window.location.href = 'lab-results.html';
+  }
+
+  initPage();
+</script>
+<script src="../js/medibot.js"></script>
+</body>
+</html>

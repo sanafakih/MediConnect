@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Manage Lab Tests — Admin</title>
+  <link rel="stylesheet" href="../css/shared.css"/>
+  <style>
+    .navbar { position: sticky !important; top: 0; z-index: 1000; }
+.admin-sidebar { top: 0; }
+    .admin-layout { display:flex; min-height:calc(100vh - 60px); }
+    .admin-sidebar { width:240px; background:var(--teal-900); flex-shrink:0; display:flex; flex-direction:column; padding:1.5rem 0; position:sticky; top:60px; height:calc(100vh - 60px); overflow-y:auto; }
+    .sidebar-section-label { font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:rgba(255,255,255,.3); padding:.6rem 1.5rem .3rem; }
+    .sidebar-link { display:flex; align-items:center; gap:.7rem; padding:.65rem 1.5rem; color:rgba(255,255,255,.62); text-decoration:none; font-size:.875rem; font-weight:500; border-left:3px solid transparent; transition:var(--transition); }
+    .sidebar-link:hover { background:rgba(255,255,255,.07); color:var(--white); }
+    .sidebar-link.active { background:rgba(255,255,255,.1); color:var(--white); border-left-color:var(--teal-400); }
+    .sl-icon { font-size:1rem; width:20px; text-align:center; }
+    .admin-main { flex:1; padding:2rem; min-width:0; }
+    .admin-table { width:100%; border-collapse:collapse; }
+    .admin-table th { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:var(--gray-400); padding:.7rem 1rem; text-align:left; border-bottom:1px solid var(--gray-200); background:var(--gray-50); }
+    .admin-table td { padding:.85rem 1rem; border-bottom:1px solid var(--gray-100); font-size:.875rem; color:var(--gray-700); vertical-align:middle; }
+    .admin-table tr:hover td { background:var(--teal-50); }
+    .range-input { width:80px; padding:.35rem .5rem; font-size:.84rem; text-align:center; font-family:monospace; }
+    .save-btn { padding:.3rem .7rem; border-radius:6px; font-size:.75rem; font-weight:600; font-family:var(--font-body); cursor:pointer; border:none; background:var(--green-100); color:var(--green-700); transition:var(--transition); }
+    .save-btn:hover { background:var(--green-400); color:var(--white); }
+    .stats-mini { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; margin-bottom:2rem; }
+    .sm-card { background:var(--white); border:1.5px solid var(--gray-200); border-radius:var(--radius-lg); padding:1.1rem; text-align:center; box-shadow:var(--shadow-sm); }
+    .sm-num { font-family:var(--font-display); font-size:1.8rem; color:var(--teal-900); line-height:1; margin-bottom:.2rem; }
+    .sm-lbl { font-size:.78rem; color:var(--gray-500); }
+    @media(max-width:900px) { .stats-mini { grid-template-columns:repeat(2,1fr); } .admin-sidebar { display:none; } }
+  </style>
+</head>
+<body>
+<div id="nav-root"></div>
+<div class="admin-layout">
+  <aside class="admin-sidebar" id="adminSidebar"></aside>
+  <main class="admin-main">
+    <div style="margin-bottom:2rem">
+      <h1 style="font-family:var(--font-display);font-size:1.8rem;color:var(--teal-900);margin-bottom:.25rem">🧪 Manage Lab Tests</h1>
+      <p style="font-size:.9rem;color:var(--gray-500)">Edit normal min/max reference ranges for lab tests</p>
+    </div>
+    <div class="stats-mini" id="statsMini"></div>
+    <div style="background:var(--white);border:1.5px solid var(--gray-200);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);overflow:hidden">
+      <table class="admin-table">
+        <thead><tr>
+          <th>Test Name</th>
+          <th>Unit</th>
+          <th>Normal Min</th>
+          <th>Normal Max</th>
+          <th>Specialty</th>
+          
+        </tr></thead>
+        <tbody id="testsBody"><tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--gray-400)">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+<div id="foot-root"></div>
+<script src="../js/shared.js"></script>
+<script>
+var tests = [];
+
+function buildSidebar(active) {
+  var links = [
+    { href:'admin-dashboard.html', icon:'⊞', label:'Dashboard' },
+    { href:'admin-doctors.html',   icon:'🩺', label:'Doctors' },
+    { href:'admin-patients.html',  icon:'👥', label:'Patients' },
+    { href:'admin-tests.html',     icon:'🧪', label:'Lab Tests' },
+    { href:'admin-reviews.html',   icon:'💬', label:'Reviews' },
+  ];
+  var html = '<div class="sidebar-section-label">Overview</div>';
+  html += '<a href="admin-dashboard.html" class="sidebar-link ' + (active==='admin-dashboard'?'active':'') + '"><span class="sl-icon">⊞</span> Dashboard</a>';
+  html += '<div class="sidebar-section-label" style="margin-top:.5rem">Manage</div>';
+  for (var i = 1; i < links.length; i++) {
+    html += '<a href="' + links[i].href + '" class="sidebar-link ' + (active===links[i].href.replace('.html','')?'active':'') + '"><span class="sl-icon">' + links[i].icon + '</span> ' + links[i].label + '</a>';
+  }
+  html += '<div class="sidebar-section-label" style="margin-top:.5rem">System</div>';
+  html += '<a href="#" class="sidebar-link" onclick="mcLogout(event)"><span class="sl-icon">↩</span> Logout</a>';
+  return html;
+}
+
+async function init() {
+  var session = null;
+  try { session = JSON.parse(localStorage.getItem('mc_session')); } catch(e) {}
+  if (!session || session.role !== 'admin') { window.location.href = 'admin-login.html'; return; }
+  document.getElementById('adminSidebar').innerHTML = buildSidebar('admin-tests');
+
+  try {
+    var res = await fetch('../backend/admin/get-tests.php');
+    var data = await res.json();
+    if (!data.success) return;
+    tests = data.tests;
+    renderStats();
+    renderTable();
+  } catch(err) {
+    console.error(err);
+  }
+}
+
+function renderStats() {
+  var specialties = [];
+  tests.forEach(function(t) { if (t.specialty && specialties.indexOf(t.specialty) === -1) specialties.push(t.specialty); });
+  document.getElementById('statsMini').innerHTML =
+    '<div class="sm-card"><div class="sm-num">' + tests.length + '</div><div class="sm-lbl">Total Tests</div></div>' +
+    '<div class="sm-card"><div class="sm-num">' + specialties.length + '</div><div class="sm-lbl">Linked Specialties</div></div>' +
+    '<div class="sm-card"><div class="sm-num" style="color:var(--teal-600)">Editable</div><div class="sm-lbl">Min / Max Ranges</div></div>';
+}
+
+function renderTable() {
+  document.getElementById('testsBody').innerHTML = tests.map(function(t) {
+    return '<tr>' +
+      '<td style="font-weight:700;color:var(--gray-900)">' + t.test_name + '</td>' +
+      '<td>' + (t.unit || '—') + '</td>' +
+      '<td style="font-family:monospace;font-weight:600;color:var(--teal-700)">' + t.normal_min + '</td>' +
+'<td style="font-family:monospace;font-weight:600;color:var(--teal-700)">' + t.normal_max + '</td>' +
+'<td style="font-size:.82rem;color:var(--teal-600)">' + (t.specialty || '—') + '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+async function saveTest(id) {
+  var minVal = parseFloat(document.getElementById('min-' + id).value);
+  var maxVal = parseFloat(document.getElementById('max-' + id).value);
+
+  if (isNaN(minVal) || isNaN(maxVal)) { showToast('Please enter valid numbers', 'error'); return; }
+  if (minVal >= maxVal) { showToast('Min must be less than Max', 'error'); return; }
+
+  try {
+    var res = await fetch('../backend/admin/update-test.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ test_id: id, normal_min: minVal, normal_max: maxVal })
+    });
+    var data = await res.json();
+    if (data.success) {
+      showToast('Test range updated! ✓');
+    } else {
+      showToast(data.message || 'Update failed', 'error');
+    }
+  } catch(err) {
+    showToast('Network error', 'error');
+  }
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>My Profile – MediConnect</title>
+  <link rel="stylesheet" href="../css/shared.css"/>
+  <style>
+    .profile-header {
+      background: linear-gradient(135deg, var(--teal-900) 0%, var(--teal-700) 100%);
+      border-radius: var(--radius-xl); padding: 2rem 2.5rem; margin-bottom: 2rem;
+      display: flex; align-items: center; gap: 1.5rem; position: relative; overflow: hidden;
+    }
+    .profile-header::before { content:'👤'; font-size:6rem; position:absolute; right:2rem; top:50%; transform:translateY(-50%); opacity:.1; }
+    .profile-header-av {
+      width: 80px; height: 80px; border-radius: var(--radius-lg);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem; font-weight: 700; color: var(--white);
+      border: 3px solid rgba(255,255,255,.2); flex-shrink: 0;
+      background: var(--teal-800); overflow: hidden;
+    }
+    .profile-header-av img { width:100%; height:100%; object-fit:cover; }
+    .profile-header h1 { font-family:var(--font-display); font-size:1.6rem; color:var(--white); margin-bottom:.2rem; }
+    .profile-header p { color:rgba(255,255,255,.6); font-size:.88rem; }
+
+    .profile-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; align-items:start; }
+    .profile-card {
+      background:var(--white); border:1.5px solid var(--gray-200); border-radius:var(--radius-lg);
+      padding:1.5rem; box-shadow:var(--shadow-sm);
+    }
+    .profile-card h3 { font-size:.95rem; font-weight:700; color:var(--gray-800); margin-bottom:1.25rem; display:flex; align-items:center; gap:.5rem; }
+
+    .edit-field { margin-bottom:1.1rem; }
+    .edit-field label { display:block; font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--gray-400); margin-bottom:.4rem; }
+    .edit-field .input { width:100%; }
+    .edit-field textarea.input { min-height:100px; resize:vertical; }
+
+    .photo-upload {
+      display:flex; align-items:center; gap:1rem; margin-bottom:1.5rem;
+      padding:1.25rem; background:var(--gray-50); border-radius:var(--radius-md); border:1.5px dashed var(--gray-200);
+      cursor:pointer; transition:var(--transition);
+    }
+    .photo-upload:hover { border-color:var(--teal-400); background:var(--teal-50); }
+    .photo-preview {
+      width:72px; height:72px; border-radius:var(--radius-md); background:var(--teal-800);
+      display:flex; align-items:center; justify-content:center; font-size:1.6rem; color:var(--white);
+      overflow:hidden; flex-shrink:0;
+    }
+    .photo-preview img { width:100%; height:100%; object-fit:cover; }
+    .photo-info p { font-size:.85rem; color:var(--gray-600); font-weight:600; margin-bottom:.15rem; }
+    .photo-info .hint { font-size:.72rem; color:var(--gray-400); }
+
+    .avail-row { display:flex; align-items:center; gap:.75rem; padding:.65rem 0; border-bottom:1px solid var(--gray-100); }
+    .avail-row:last-child { border-bottom:none; }
+    .avail-day { font-size:.84rem; font-weight:600; color:var(--gray-700); min-width:80px; }
+    .avail-inputs { display:flex; align-items:center; gap:.4rem; flex:1; }
+    .avail-inputs input { width:95px; padding:.4rem .5rem; font-size:.82rem; text-align:center; }
+    .avail-to { font-size:.78rem; color:var(--gray-400); }
+    .avail-toggle { display:flex; align-items:center; gap:.3rem; }
+    .avail-toggle input { accent-color:var(--teal-600); cursor:pointer; }
+    .avail-toggle label { font-size:.78rem; color:var(--gray-500); cursor:pointer; }
+
+    .save-toast { position:fixed; bottom:1.5rem; left:50%; transform:translateX(-50%); z-index:999; }
+
+    @media(max-width:900px) { .profile-grid { grid-template-columns:1fr; } .profile-header { flex-direction:column; text-align:center; } }
+  </style>
+</head>
+<body>
+
+<div id="nav-root"></div>
+
+<main class="page-content anim-fadeup">
+  <div style="margin-bottom:1.5rem">
+    <a href="doctor-dashboard.html" class="back-btn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      Back to Dashboard
+    </a>
+  </div>
+
+  <div class="profile-header anim-fadeup" id="profileHeader"><p style="color:rgba(255,255,255,.6)">Loading profile…</p></div>
+
+  <div class="profile-grid">
+    <div class="profile-card anim-fadeup" id="editCard"></div>
+    <div class="profile-card anim-fadeup" id="availCard"></div>
+  </div>
+</main>
+
+<div id="foot-root"></div>
+<input type="file" id="photoInput" accept="image/*" style="display:none"/>
+
+<script src="../js/shared.js"></script>
+<script>
+var doctorData = null;
+var doctorId = null;
+
+async function initProfile() {
+  var session = null;
+  try { session = JSON.parse(localStorage.getItem('mc_session')); } catch(e) {}
+  if (!session || session.role !== 'doctor') { window.location.href = 'login.html'; return; }
+  doctorId = session.id;
+
+  try {
+    var res = await fetch('../backend/doctors/doctor-profile-api.php?id=' + doctorId);
+    var data = await res.json();
+    if (!data.success || !data.doctor) { document.getElementById('profileHeader').innerHTML = '<p style="color:#fff">Failed to load profile.</p>'; return; }
+    doctorData = data.doctor;
+    renderHeader();
+    renderEditor();
+    renderAvailability();
+  } catch(err) {
+    document.getElementById('profileHeader').innerHTML = '<p style="color:#fff">Error loading profile.</p>';
+  }
+}
+
+function renderHeader() {
+  var initials = doctorData.name.split(' ').map(function(w){return w[0];}).join('').slice(0,2).toUpperCase();
+  var photoHTML = doctorData.photo ? '<img src="' + doctorData.photo + '" alt="Photo"/>' : initials;
+  document.getElementById('profileHeader').innerHTML =
+    '<div class="profile-header-av">' + photoHTML + '</div>' +
+    '<div><h1>' + doctorData.name + '</h1><p>' + (doctorData.specialty || 'Specialist') + ' • ' + (doctorData.clinic || 'No clinic set') + '</p></div>';
+}
+
+function renderEditor() {
+  var initials = doctorData.name.split(' ').map(function(w){return w[0];}).join('').slice(0,2).toUpperCase();
+  var photoPreview = doctorData.photo ? '<img src="' + doctorData.photo + '" alt="Photo"/>' : '<span>' + initials + '</span>';
+
+  document.getElementById('editCard').innerHTML =
+    '<h3>✏️ Edit Profile</h3>' +
+    '<div class="photo-upload" onclick="document.getElementById(\'photoInput\').click()">' +
+      '<div class="photo-preview" id="photoPreviewBox">' + photoPreview + '</div>' +
+      '<div class="photo-info"><p>📷 ' + (doctorData.photo ? 'Change Photo' : 'Upload Photo') + '</p><span class="hint">Click to upload (JPG, PNG, max 2MB)</span></div>' +
+    '</div>' +
+    '<div class="edit-field"><label>Phone Number</label><input type="tel" class="input" id="editPhone" value="' + (doctorData.phone || '') + '" placeholder="71 234 567"/></div>' +
+    '<div class="edit-field"><label>Consultation Price ($)</label><input type="number" class="input" id="editPrice" value="' + (doctorData.consultation_price || '') + '" placeholder="50" step="any"/></div>' +
+    '<div class="edit-field"><label>Clinic / Hospital Name</label><input type="text" class="input" id="editClinic" value="' + (doctorData.clinic || '') + '" placeholder="Beirut Medical Center"/></div>' +
+    '<div class="edit-field"><label>Clinic Area</label><input type="text" class="input" id="editArea" value="' + (doctorData.clinic_area || '') + '" placeholder="Hamra, Beirut"/></div>' +
+    '<div class="edit-field"><label>Bio</label><textarea class="input" id="editBio" placeholder="Tell patients about your experience, specializations, and approach…">' + (doctorData.bio || '') + '</textarea><div style="font-size:.72rem;color:var(--gray-400);margin-top:.35rem">💡 If you practice at multiple clinics, feel free to mention them here in your bio.</div></div>'+
+    '<button class="btn btn-primary" style="width:100%" onclick="saveProfile()">💾 Save Changes</button>';
+}
+
+function renderAvailability() {
+  var days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  var saved = {};
+  try { saved = JSON.parse(doctorData.availability_hours) || {}; } catch(e) {}
+  if (typeof saved === 'string') { try { saved = JSON.parse(saved); } catch(e) { saved = {}; } }
+
+  var html = '<h3>🕐 Availability Hours</h3>';
+  days.forEach(function(day) {
+    var d = saved[day] || { open: false, from: '09:00', to: '17:00' };
+    html += '<div class="avail-row">' +
+      '<div class="avail-day">' + day + '</div>' +
+      '<div class="avail-toggle"><input type="checkbox" id="avail-chk-' + day + '" ' + (d.open ? 'checked' : '') + ' onchange="toggleDay(\'' + day + '\')"/><label for="avail-chk-' + day + '">' + (d.open ? 'Open' : 'Closed') + '</label></div>' +
+      '<div class="avail-inputs" id="avail-times-' + day + '" style="' + (d.open ? '' : 'opacity:.3;pointer-events:none') + '">' +
+        '<input type="time" class="input" id="avail-from-' + day + '" value="' + d.from + '"/>' +
+        '<span class="avail-to">to</span>' +
+        '<input type="time" class="input" id="avail-to-' + day + '" value="' + d.to + '"/>' +
+      '</div>' +
+    '</div>';
+  });
+  html += '<button class="btn btn-primary" style="width:100%;margin-top:1.25rem" onclick="saveAvailability()">🕐 Save Hours</button>';
+  document.getElementById('availCard').innerHTML = html;
+}
+
+function toggleDay(day) {
+  var chk = document.getElementById('avail-chk-' + day);
+  var times = document.getElementById('avail-times-' + day);
+  var label = chk.parentElement.querySelector('label');
+  times.style.opacity = chk.checked ? '1' : '.3';
+  times.style.pointerEvents = chk.checked ? 'auto' : 'none';
+  label.textContent = chk.checked ? 'Open' : 'Closed';
+}
+
+async function saveProfile() {
+  var payload = {
+    doctor_id: doctorId,
+    phone: document.getElementById('editPhone').value.trim(),
+    consultation_price: document.getElementById('editPrice').value || 0,
+    clinic_name: document.getElementById('editClinic').value.trim(),
+    clinic_area: document.getElementById('editArea').value.trim(),
+    bio: document.getElementById('editBio').value.trim(),
+    photo: doctorData.photo || null
+  };
+  try {
+    var res = await fetch('../backend/doctors/doctor-profile-api.php', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+    var data = await res.json();
+    if (data.success) { showToast('Profile updated! ✓'); initProfile(); }
+    else showToast(data.message || 'Update failed', 'error');
+  } catch(err) { showToast('Network error', 'error'); }
+}
+
+async function saveAvailability() {
+  var days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  var hours = {};
+  days.forEach(function(day) {
+    hours[day] = { open: document.getElementById('avail-chk-' + day).checked, from: document.getElementById('avail-from-' + day).value, to: document.getElementById('avail-to-' + day).value };
+  });
+  try {
+    var res = await fetch('../backend/doctors/doctor-profile-api.php', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ doctor_id:doctorId, phone:doctorData.phone||'', consultation_price:doctorData.consultation_price||0, bio:doctorData.bio||'', photo:doctorData.photo||null, availability_hours:hours }) });
+    var data = await res.json();
+    if (data.success) { showToast('Availability saved! ✓'); initProfile(); }
+    else showToast(data.message || 'Save failed', 'error');
+  } catch(err) { showToast('Network error', 'error'); }
+}
+
+document.getElementById('photoInput').addEventListener('change', function(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) { showToast('Photo must be under 2MB', 'error'); return; }
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    doctorData.photo = ev.target.result;
+    var box = document.getElementById('photoPreviewBox');
+    if (box) box.innerHTML = '<img src="' + ev.target.result + '" alt="Photo"/>';
+    var av = document.querySelector('.profile-header-av');
+    if (av) av.innerHTML = '<img src="' + ev.target.result + '" alt="Photo"/>';
+    showToast('Photo loaded — click Save Changes to keep it');
+  };
+  reader.readAsDataURL(file);
+});
+
+initProfile();
+</script>
+</body>
+</html>

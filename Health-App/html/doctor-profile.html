@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Doctor Profile – MediConnect</title>
+  <link rel="stylesheet" href="../css/shared.css" />
+  <style>
+    .profile-hero {
+      background: linear-gradient(135deg, var(--teal-900) 0%, var(--teal-700) 100%);
+      border-radius: var(--radius-xl); padding: 2.5rem; margin-bottom: 2rem;
+      display: flex; align-items: flex-start; gap: 2rem; position: relative; overflow: hidden;
+    }
+    .profile-hero::before { content:''; position:absolute; top:-40px; right:-40px; width:200px; height:200px; border-radius:var(--radius-full); background:rgba(255,255,255,0.04); }
+    .hero-avatar { width:90px; height:90px; border-radius:var(--radius-lg); display:flex; align-items:center; justify-content:center; font-size:1.75rem; font-weight:700; color:var(--white); flex-shrink:0; border:3px solid rgba(255,255,255,0.2); position:relative; z-index:1; }
+    .hero-info { flex:1; position:relative; z-index:1; }
+    .hero-name { font-family:var(--font-display); font-size:1.8rem; color:var(--white); margin-bottom:0.25rem; }
+    .hero-specialty { font-size:0.95rem; color:var(--teal-300); font-weight:600; margin-bottom:0.5rem; }
+    .hero-meta { display:flex; flex-wrap:wrap; gap:1.25rem; margin-top:0.75rem; }
+    .hero-meta-item { display:flex; align-items:center; gap:0.4rem; font-size:0.85rem; color:rgba(255,255,255,0.7); }
+    .hero-actions { display:flex; flex-direction:column; gap:0.65rem; position:relative; z-index:1; flex-shrink:0; }
+    .btn-call { display:flex; align-items:center; gap:0.5rem; padding:0.65rem 1.25rem; border-radius:var(--radius-full); background:var(--white); color:var(--teal-800); font-size:0.875rem; font-weight:600; font-family:var(--font-body); cursor:pointer; border:none; text-decoration:none; transition:var(--transition); white-space:nowrap; }
+    .btn-call:hover { background:var(--teal-50); transform:translateY(-1px); }
+    .rating-hero { display:flex; align-items:center; gap:0.75rem; background:rgba(255,255,255,0.08); border-radius:var(--radius-md); padding:0.65rem 1rem; margin-top:1rem; width:fit-content; }
+    .rating-big { font-family:var(--font-display); font-size:2.2rem; color:var(--white); line-height:1; }
+    .rating-stars-col .stars { font-size:1rem; color:#fbbf24; }
+    .rating-total { font-size:0.75rem; color:rgba(255,255,255,0.6); margin-top:0.1rem; }
+    .profile-layout { display:grid; grid-template-columns:1fr 340px; gap:1.5rem; align-items:start; }
+    .info-card { background:var(--white); border:1.5px solid var(--gray-200); border-radius:var(--radius-lg); padding:1.5rem; margin-bottom:1.5rem; box-shadow:var(--shadow-sm); }
+    .info-card h3 { font-size:0.95rem; font-weight:700; color:var(--gray-800); margin-bottom:1rem; display:flex; align-items:center; gap:0.5rem; }
+    .info-card p { font-size:0.875rem; color:var(--gray-600); line-height:1.7; }
+    .comment-list { display:flex; flex-direction:column; gap:1rem; }
+    .comment { padding:1rem 1.25rem; background:var(--gray-50); border-radius:var(--radius-md); border:1px solid var(--gray-100); }
+    .comment:hover { background:var(--teal-50); border-color:var(--teal-100); }
+    .comment-top { display:flex; align-items:flex-start; justify-content:space-between; gap:0.75rem; margin-bottom:0.6rem; }
+    .comment-author-row { display:flex; align-items:center; gap:0.6rem; }
+    .comment-avatar { width:32px; height:32px; border-radius:var(--radius-full); background:var(--teal-700); color:var(--white); font-size:0.75rem; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .comment-name { font-size:0.875rem; font-weight:700; color:var(--gray-800); }
+    .comment-date { font-size:0.75rem; color:var(--gray-400); }
+    .comment-rating { font-size:0.85rem; color:#f59e0b; }
+    .comment-text { font-size:0.875rem; color:var(--gray-600); line-height:1.6; }
+    .add-comment-form { margin-top:1.25rem; padding-top:1.25rem; border-top:1px solid var(--gray-200); }
+    .add-comment-form h4 { font-size:0.9rem; font-weight:700; color:var(--gray-800); margin-bottom:0.85rem; }
+    .star-picker { display:flex; gap:0.25rem; margin-bottom:0.75rem; }
+    .star-btn { font-size:1.5rem; cursor:pointer; color:var(--gray-200); background:none; border:none; transition:color 0.12s, transform 0.12s; padding:0; line-height:1; }
+    .star-btn.active, .star-btn:hover { color:#f59e0b; transform:scale(1.15); }
+    .comment-textarea { resize:vertical; min-height:90px; margin-bottom:0.75rem; }
+    .comment-submit-row { display:flex; align-items:center; justify-content:flex-end; gap:0.75rem; }
+    @media (max-width:900px) { .profile-layout { grid-template-columns:1fr; } .profile-hero { flex-direction:column; gap:1.5rem; } .hero-actions { flex-direction:row; } }
+  </style>
+</head>
+<script src="../js/medibot.js"></script>
+<body>
+
+<div id="nav-root"></div>
+
+<main class="page-content anim-fadeup">
+  <div style="margin-bottom:1.5rem">
+    <a href="javascript:history.back()" class="back-btn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      Back to Results
+    </a>
+  </div>
+  <div class="profile-hero anim-fadeup anim-fadeup-d1" id="heroSection"><p style="color:rgba(255,255,255,.6)">Loading doctor profile…</p></div>
+  <div class="profile-layout">
+    <div>
+      <div class="info-card anim-fadeup anim-fadeup-d2" id="aboutCard"></div>
+      <div class="info-card anim-fadeup anim-fadeup-d3" id="commentsCard"></div>
+    </div>
+    <div id="sidebarCol"></div>
+  </div>
+</main>
+
+<div id="foot-root"></div>
+
+<script src="../js/shared.js"></script>
+<script>
+var selectedRating = 5;
+var doctorData = null;
+
+async function initPage() {
+  var params = new URLSearchParams(window.location.search);
+  var id = params.get('id');
+  if (!id) { document.getElementById('heroSection').innerHTML = '<p style="color:#fff">Doctor not found.</p>'; return; }
+
+  try {
+    var res = await fetch('../backend/doctors/profile.php?id=' + id);
+    var data = await res.json();
+    if (!data.success || !data.doctor) {
+      document.getElementById('heroSection').innerHTML = '<p style="color:#fff">Doctor not found.</p>';
+      return;
+    }
+    doctorData = data.doctor;
+    renderHero(doctorData);
+    renderAbout(doctorData);
+    renderComments(doctorData);
+    renderSidebar(doctorData);
+  } catch(err) {
+    document.getElementById('heroSection').innerHTML = '<p style="color:#fff">Failed to load doctor profile.</p>';
+  }
+}
+
+function renderHero(doc) {
+  var rating = parseFloat(doc.avg_rating) || 0;
+  var reviews = parseInt(doc.total_reviews) || 0;
+  var initials = doc.name.split(' ').map(function(w){return w[0];}).join('').slice(0,2).toUpperCase();
+  var starsStr = '★'.repeat(Math.floor(rating)) + (rating % 1 >= 0.5 ? '½' : '') + '☆'.repeat(5 - Math.ceil(rating));
+
+  document.getElementById('heroSection').innerHTML =
+    '<div class="hero-avatar" style="background:var(--teal-800)">' + (doc.photo ? '<img src="' + doc.photo + '" style="width:100%;height:100%;object-fit:cover;border-radius:var(--radius-lg)" alt=""/>' : initials) + '</div>' +
+    '<div class="hero-info">' +
+      '<div class="hero-name">' + doc.name + '</div>' +
+      '<div class="hero-specialty">' + (doc.specialty || '—') + '</div>' +
+      '<div class="hero-meta">' +
+        '<div class="hero-meta-item"><span>🏥</span> ' + (doc.clinic || '—') + '</div>' +
+        '<div class="hero-meta-item"><span>📍</span> ' + (doc.clinic_address || '—') + '</div>' +
+      '</div>' +
+      (reviews > 0 ? '<div class="rating-hero"><div class="rating-big">' + rating + '</div><div class="rating-stars-col"><div class="stars">' + starsStr + '</div><div class="rating-total">' + reviews + ' reviews</div></div></div>' : '<div class="rating-hero"><div class="rating-big">—</div><div class="rating-stars-col"><div class="rating-total">No reviews yet</div></div></div>') +
+    '</div>' +
+    '<div class="hero-actions">' +
+      (doc.phone ? '<div class="btn-call">📞 ' + doc.phone + '</div>' : '') +
+    '</div>';
+}
+
+function renderAbout(doc) {
+  document.getElementById('aboutCard').innerHTML =
+    '<h3>👨‍⚕️ About ' + doc.name + '</h3>' +
+    '<p>' + (doc.bio || 'No bio available.') + '</p>' +
+    '<div style="margin-top:1rem"><div style="font-size:0.875rem;color:var(--gray-600)"><strong>Consultation Price:</strong> $' + (doc.consultation_price || '—') + '</div></div>';
+}
+
+function renderComments(doc) {
+  var reviews = doc.reviews || [];
+  var commentsHTML = '';
+
+  if (reviews.length === 0) {
+    commentsHTML = '<p style="color:var(--gray-400);font-size:.875rem">No reviews yet. Be the first!</p>';
+  } else {
+    commentsHTML = reviews.map(function(c, i) {
+      var initials = c.patient_name.split(' ').map(function(w){return w[0];}).join('').slice(0,2).toUpperCase();
+      var date = new Date(c.created_at).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
+      return '<div class="comment" style="animation-delay:' + (i*0.07) + 's">' +
+        '<div class="comment-top">' +
+          '<div class="comment-author-row">' +
+            '<div class="comment-avatar">' + initials + '</div>' +
+            '<div><div class="comment-name">' + c.patient_name + '</div><div class="comment-date">' + date + '</div></div>' +
+          '</div>' +
+          '<div class="comment-rating">' + '★'.repeat(c.rating) + '☆'.repeat(5 - c.rating) + '</div>' +
+        '</div>' +
+        '<div class="comment-text">' + (c.comment || '') + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  document.getElementById('commentsCard').innerHTML =
+    '<h3>💬 Patient Reviews (' + reviews.length + ')</h3>' +
+    '<div class="comment-list">' + commentsHTML + '</div>' +
+    '<div class="add-comment-form">' +
+      '<h4>Leave a Review</h4>' +
+      '<div class="star-picker" id="starPicker">' +
+        [1,2,3,4,5].map(function(n) {
+          return '<button class="star-btn ' + (n <= selectedRating ? 'active' : '') + '" data-star="' + n + '" onclick="setRating(' + n + ')">★</button>';
+        }).join('') +
+      '</div>' +
+      '<textarea class="input comment-textarea" id="commentText" placeholder="Share your experience with ' + doc.name + '…"></textarea>' +
+      '<div class="comment-submit-row">' +
+        '<button class="btn btn-outline" onclick="clearComment()">Clear</button>' +
+        '<button class="btn btn-primary" onclick="submitComment()">Submit Review</button>' +
+      '</div>' +
+    '</div>';
+}
+
+function renderSidebar(doc) {
+  var availHTML = '';
+  var avail = null;
+  try { avail = JSON.parse(doc.availability_hours); } catch(e) {}
+  if (typeof avail === 'string') { try { avail = JSON.parse(avail); } catch(e) { avail = null; } }
+
+  if (avail) {
+    var days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    var rows = days.map(function(day) {
+      var d = avail[day];
+      if (d && d.open) {
+        return '<div style="display:flex;justify-content:space-between;padding:.4rem 0;border-bottom:1px solid var(--gray-100);font-size:.84rem"><span style="font-weight:600;color:var(--gray-700)">' + day + '</span><span style="color:var(--teal-600)">' + d.from + ' – ' + d.to + '</span></div>';
+      } else {
+        return '<div style="display:flex;justify-content:space-between;padding:.4rem 0;border-bottom:1px solid var(--gray-100);font-size:.84rem"><span style="font-weight:600;color:var(--gray-700)">' + day + '</span><span style="color:var(--gray-400)">Closed</span></div>';
+      }
+    }).join('');
+    availHTML = '<div class="info-card"><h3>🕐 Availability</h3>' + rows + '</div>';
+  }
+
+  document.getElementById('sidebarCol').innerHTML =
+    availHTML +
+    '<div class="info-card">' +
+      '<h3>📍 Location</h3>' +
+      '<p style="font-size:0.875rem;color:var(--gray-600);line-height:1.6"><strong>' + (doc.clinic || '—') + '</strong><br/>' + (doc.clinic_address || '—') + '</p>' +
+      '<button class="btn btn-outline" style="width:100%;margin-top:1rem;justify-content:center" onclick="window.open(\'https://maps.google.com/?q=' + encodeURIComponent((doc.clinic || '') + ', ' + (doc.clinic_address || '')) + '\', \'_blank\')">🗺 Open in Maps</button>' +
+    '</div>' +
+    '<div class="info-card">' +
+      '<h3>📞 Contact</h3>' +
+      '<div style="display:flex;flex-direction:column;gap:0.5rem">' +
+     (doc.phone ? '<div class="btn btn-primary" style="justify-content:center;cursor:default">📞 ' + doc.phone + '</div>' : '<p style="color:var(--gray-400)">No phone available</p>')+
+      '</div>' +
+    '</div>' +
+    '<div class="info-card">' +
+      '<h3>💰 Consultation</h3>' +
+      '<p style="font-size:1.1rem;font-weight:700;color:var(--teal-800)">$' + (doc.consultation_price || '—') + '</p>' +
+    '</div>';
+}
+
+function setRating(n) {
+  selectedRating = n;
+  document.querySelectorAll('.star-btn').forEach(function(btn) {
+    btn.classList.toggle('active', parseInt(btn.dataset.star) <= n);
+  });
+}
+
+function clearComment() {
+  document.getElementById('commentText').value = '';
+  setRating(5);
+}
+
+async function submitComment() {
+  var text = document.getElementById('commentText').value.trim();
+  if (!text) { alert('Please write a review.'); return; }
+
+  var session = null;
+  try { session = JSON.parse(localStorage.getItem('mc_session')); } catch(e) {}
+  if (!session || session.role !== 'patient') { alert('Please log in as a patient to leave a review.'); return; }
+
+  try {
+    var res = await fetch('../backend/reviews/submit.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        patient_id: session.id,
+        doctor_id: doctorData.doctor_id,
+        rating: selectedRating,
+        comment: text
+      })
+    });
+    var data = await res.json();
+    if (data.success) {
+      showToast('Review submitted!');
+      var res2 = await fetch('../backend/doctors/profile.php?id=' + doctorData.doctor_id);
+      var data2 = await res2.json();
+      if (data2.success) {
+        doctorData = data2.doctor;
+        renderHero(doctorData);
+        renderComments(doctorData);
+      }
+    } else {
+      alert(data.message || 'Failed to submit review.');
+    }
+  } catch(err) {
+    alert('Network error. Please try again.');
+  }
+}
+
+initPage();
+</script>
+</body>
+</html>

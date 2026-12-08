@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Doctor Dashboard – MediConnect</title>
+  <link rel="stylesheet" href="../css/shared.css"/>
+  <style>
+    .greeting-banner {
+      background: linear-gradient(135deg, var(--teal-900) 0%, var(--teal-700) 100%);
+      border-radius: var(--radius-xl); padding: 2rem 2.5rem; margin-bottom: 2rem;
+      display: flex; align-items: center; gap: 1.5rem; position: relative; overflow: hidden;
+    }
+    .greeting-banner::before { content:'🩺'; font-size:7rem; position:absolute; right:2rem; top:50%; transform:translateY(-50%); opacity:.1; }
+    .greeting-avatar {
+      width: 72px; height: 72px; border-radius: var(--radius-lg);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; font-weight: 700; color: var(--white);
+      border: 3px solid rgba(255,255,255,.2); flex-shrink: 0;
+      background: var(--teal-800); overflow: hidden;
+    }
+    .greeting-avatar img { width:100%; height:100%; object-fit:cover; }
+    .greeting-text h1 { font-family:var(--font-display); font-size:1.8rem; color:var(--white); margin-bottom:.3rem; }
+    .greeting-text p { color:rgba(255,255,255,.6); font-size:.88rem; }
+    .greeting-badge { background:rgba(255,255,255,.12); color:var(--teal-300); padding:.3rem .8rem; border-radius:var(--radius-full); font-size:.78rem; font-weight:600; margin-top:.5rem; display:inline-block; }
+    .stats-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; margin-bottom:2rem; }
+    .stat-card { background:var(--white); border:1.5px solid var(--gray-200); border-radius:var(--radius-lg); padding:1.25rem; text-align:center; box-shadow:var(--shadow-sm); transition:var(--transition); }
+    .stat-card:hover { transform:translateY(-2px); box-shadow:var(--shadow-md); }
+    .stat-icon { font-size:1.5rem; margin-bottom:.5rem; }
+    .stat-num { font-family:var(--font-display); font-size:1.8rem; color:var(--teal-800); line-height:1; margin-bottom:.25rem; }
+    .stat-label { font-size:.78rem; color:var(--gray-500); }
+    .dashboard-grid { display:grid; grid-template-columns:1fr 340px; gap:1.5rem; align-items:start; }
+    .dash-card { background:var(--white); border:1.5px solid var(--gray-200); border-radius:var(--radius-lg); padding:1.5rem; margin-bottom:1.5rem; box-shadow:var(--shadow-sm); }
+    .dash-card h3 { font-size:.95rem; font-weight:700; color:var(--gray-800); margin-bottom:1rem; display:flex; align-items:center; gap:.5rem; }
+    .review-item { padding:.85rem 1rem; background:var(--gray-50); border-radius:var(--radius-md); border:1px solid var(--gray-100); margin-bottom:.6rem; transition:var(--transition); }
+    .review-item:hover { background:var(--teal-50); border-color:var(--teal-100); }
+    .review-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:.4rem; }
+    .review-left { display:flex; align-items:center; gap:.5rem; }
+    .review-av { width:28px; height:28px; border-radius:var(--radius-full); background:var(--teal-700); color:var(--white); font-size:.65rem; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .review-patient { font-size:.875rem; font-weight:700; color:var(--gray-800); }
+    .review-date { font-size:.72rem; color:var(--gray-400); }
+    .review-stars { font-size:.85rem; color:#f59e0b; }
+    .review-text { font-size:.84rem; color:var(--gray-600); line-height:1.55; margin-top:.3rem; }
+    .no-reviews { text-align:center; padding:2rem; color:var(--gray-400); }
+    .no-reviews-icon { font-size:2.5rem; margin-bottom:.5rem; }
+    .tip-card { background:linear-gradient(135deg, #fef3c7, #fde68a); border:1.5px solid #f59e0b33; border-radius:var(--radius-lg); padding:1.25rem; margin-bottom:1.5rem; }
+    .tip-card h3 { color:#92400e; margin-bottom:.5rem; }
+    .tip-text { font-size:.84rem; color:#78350f; line-height:1.6; }
+    .quick-link { display:flex; align-items:center; gap:.75rem; padding:.85rem 1rem; background:var(--gray-50); border-radius:var(--radius-md); border:1px solid var(--gray-100); margin-bottom:.5rem; text-decoration:none; color:inherit; transition:var(--transition); }
+    .quick-link:hover { background:var(--teal-50); border-color:var(--teal-300); transform:translateX(3px); }
+    .quick-link-icon { font-size:1.2rem; }
+    .quick-link-text { flex:1; }
+    .quick-link-title { font-size:.875rem; font-weight:700; color:var(--gray-800); }
+    .quick-link-desc { font-size:.75rem; color:var(--gray-500); }
+    .quick-link-arrow { color:var(--teal-500); font-weight:700; }
+    @media(max-width:900px) { .dashboard-grid { grid-template-columns:1fr; } .stats-grid { grid-template-columns:repeat(2,1fr); } .greeting-banner { flex-direction:column; text-align:center; } }
+  </style>
+</head>
+<body>
+<div id="nav-root"></div>
+<main class="page-content anim-fadeup">
+  <div class="greeting-banner anim-fadeup" id="greetingBanner"><p style="color:rgba(255,255,255,.6)">Loading dashboard…</p></div>
+  <div class="stats-grid anim-fadeup" id="statsGrid"></div>
+  <div class="dashboard-grid">
+    <div>
+      <div class="dash-card anim-fadeup" id="reviewsCard"></div>
+      <div class="tip-card anim-fadeup" id="tipCard">
+        <h3>💡 Daily Insight</h3>
+        <div class="tip-text" id="tipText"></div>
+      </div>
+    </div>
+    <div>
+      <div class="dash-card anim-fadeup" id="quickLinks"></div>
+    </div>
+  </div>
+</main>
+<div id="foot-root"></div>
+<script src="../js/shared.js"></script>
+<script>
+var doctorData = null;
+var TIPS = [
+  "Patients who receive follow-up messages are 40% more likely to return for checkups.",
+  "Completing your profile fully increases patient trust by 65%.",
+  "Responding to patient reviews builds credibility and shows you care.",
+  "Doctors with listed availability hours get 3x more profile views.",
+  "A professional photo on your profile increases patient confidence by 50%.",
+  "Keeping your consultation price up to date helps patients plan visits.",
+  "Patients value transparency — a detailed bio helps them choose you."
+];
+
+async function initDashboard() {
+  var session = null;
+  try { session = JSON.parse(localStorage.getItem('mc_session')); } catch(e) {}
+  if (!session || session.role !== 'doctor') { window.location.href = 'login.html'; return; }
+
+  try {
+    var res = await fetch('../backend/doctors/doctor-profile-api.php?id=' + session.id);
+    var data = await res.json();
+    if (!data.success || !data.doctor) { document.getElementById('greetingBanner').innerHTML = '<p style="color:#fff">Failed to load dashboard.</p>'; return; }
+    doctorData = data.doctor;
+    renderGreeting();
+    renderStats();
+    renderReviews();
+    renderQuickLinks();
+    renderTip();
+  } catch(err) {
+    document.getElementById('greetingBanner').innerHTML = '<p style="color:#fff">Error loading dashboard.</p>';
+  }
+}
+
+function renderGreeting() {
+  var initials = doctorData.name.split(' ').map(function(w){return w[0];}).join('').slice(0,2).toUpperCase();
+  var photoHTML = doctorData.photo ? '<img src="' + doctorData.photo + '" alt="Photo"/>' : initials;
+  var statusBadge = doctorData.status === 'Approved' ? '<span class="greeting-badge">✓ Verified & Approved</span>' : '<span class="greeting-badge" style="color:#f59e0b">⏳ Pending Approval</span>';
+  document.getElementById('greetingBanner').innerHTML =
+    '<div class="greeting-avatar">' + photoHTML + '</div>' +
+    '<div class="greeting-text"><h1>Greetings, ' + doctorData.name + '! 👋</h1><p>' + (doctorData.specialty || 'Specialist') + ' • ' + (doctorData.clinic || 'No clinic set') + '</p>' + statusBadge + '</div>';
+}
+
+function renderStats() {
+  var rating = parseFloat(doctorData.avg_rating) || 0;
+  var reviews = parseInt(doctorData.total_reviews) || 0;
+  document.getElementById('statsGrid').innerHTML =
+    '<div class="stat-card"><div class="stat-icon">⭐</div><div class="stat-num">' + (rating || '—') + '</div><div class="stat-label">Average Rating</div></div>' +
+    '<div class="stat-card"><div class="stat-icon">💬</div><div class="stat-num">' + reviews + '</div><div class="stat-label">Total Reviews</div></div>' +
+    '<div class="stat-card"><div class="stat-icon">💰</div><div class="stat-num">$' + (doctorData.consultation_price || '—') + '</div><div class="stat-label">Consultation Price</div></div>';
+}
+
+function renderReviews() {
+  var reviews = doctorData.reviews || [];
+  var html = '<h3>💬 Patient Reviews (' + reviews.length + ')</h3>';
+  if (reviews.length === 0) {
+    html += '<div class="no-reviews"><div class="no-reviews-icon">💬</div><p>No reviews yet. Once patients visit you, their feedback will appear here.</p></div>';
+  } else {
+    html += reviews.slice(0, 10).map(function(r) {
+      var initials = r.patient_name.split(' ').map(function(w){return w[0];}).join('').slice(0,2).toUpperCase();
+      var date = new Date(r.created_at).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+      return '<div class="review-item"><div class="review-top"><div class="review-left"><div class="review-av">' + initials + '</div><div><div class="review-patient">' + r.patient_name + '</div><div class="review-date">' + date + '</div></div></div><div class="review-stars">' + '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating) + '</div></div><div class="review-text">' + (r.comment || '') + '</div></div>';
+    }).join('');
+  }
+  document.getElementById('reviewsCard').innerHTML = html;
+}
+
+function renderQuickLinks() {
+  document.getElementById('quickLinks').innerHTML =
+    '<h3>⚡ Quick Actions</h3>' +
+    '<a href="doctor-my-profile.html" class="quick-link"><span class="quick-link-icon">✏️</span><div class="quick-link-text"><div class="quick-link-title">Edit My Profile</div><div class="quick-link-desc">Update photo, bio, price & availability</div></div><span class="quick-link-arrow">→</span></a>' +
+    '<a href="doctors.html" class="quick-link"><span class="quick-link-icon">🩺</span><div class="quick-link-text"><div class="quick-link-title">Browse All Doctors</div><div class="quick-link-desc">See other specialists on the platform</div></div><span class="quick-link-arrow">→</span></a>' +
+    '<a href="doctor-profile.html?id=' + doctorData.doctor_id + '" class="quick-link"><span class="quick-link-icon">👤</span><div class="quick-link-text"><div class="quick-link-title">View Public Profile</div><div class="quick-link-desc">See what patients see when they visit you</div></div><span class="quick-link-arrow">→</span></a>';
+}
+
+function renderTip() {
+  document.getElementById('tipText').textContent = TIPS[Math.floor(Math.random() * TIPS.length)];
+}
+
+initDashboard();
+</script>
+</body>
+</html>

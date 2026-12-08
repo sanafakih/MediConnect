@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Upload X-Ray – MediConnect</title>
+  <link rel="stylesheet" href="../css/shared.css" />
+  <!-- TensorFlow.js -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+
+  <style>
+    /* ── MODEL PATH CONFIG ──
+       Place your model files in a folder named "model" at the same
+       level as the "html" folder:
+         Health-App/
+           html/upload-xray.html
+           model/
+             model.json
+             group1-shard1of11.bin … group1-shard11of11.bin
+    */
+
+    /* ── UPLOAD ZONE ── */
+    .upload-zone {
+      border: 2.5px dashed var(--gray-300);
+      border-radius: var(--radius-lg);
+      background: var(--gray-50);
+      padding: 3rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .upload-zone:hover,
+    .upload-zone.drag-over {
+      border-color: var(--teal-400);
+      background: var(--teal-50);
+    }
+
+    .upload-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .upload-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--teal-100), var(--teal-50));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      margin: 0 auto 1.25rem;
+      transition: var(--transition);
+    }
+
+    .upload-zone:hover .upload-icon,
+    .upload-zone.drag-over .upload-icon {
+      background: linear-gradient(135deg, var(--teal-300), var(--teal-100));
+      transform: scale(1.08);
+    }
+
+    .upload-title {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      color: var(--teal-900);
+      margin-bottom: 0.4rem;
+    }
+
+    .upload-subtitle {
+      font-size: 0.875rem;
+      color: var(--gray-500);
+      margin-bottom: 1.25rem;
+    }
+
+    .upload-formats {
+      display: inline-flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .format-badge {
+      padding: 0.2rem 0.6rem;
+      border-radius: var(--radius-full);
+      background: var(--gray-200);
+      color: var(--gray-600);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    /* ── PREVIEW & RESULTS LAYOUT ── */
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-top: 1.5rem;
+    }
+
+    @media (max-width: 680px) {
+      .analysis-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ── IMAGE PREVIEW ── */
+    .preview-panel {
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: #0a1520;
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .preview-panel img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+    }
+
+    .preview-placeholder {
+      text-align: center;
+      color: rgba(255,255,255,0.25);
+    }
+
+    .preview-placeholder svg { margin-bottom: 0.5rem; opacity: 0.4; }
+    .preview-placeholder p { font-size: 0.8rem; }
+
+    /* ── CHANGE IMAGE BTN ── */
+    .change-img-btn {
+      position: absolute;
+      top: 0.75rem;
+      right: 0.75rem;
+      background: rgba(0,0,0,0.55);
+      color: var(--white);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: var(--radius-full);
+      padding: 0.3rem 0.75rem;
+      font-size: 0.75rem;
+      font-family: var(--font-body);
+      cursor: pointer;
+      display: none;
+      transition: var(--transition);
+    }
+
+    .change-img-btn:hover { background: rgba(0,0,0,0.75); }
+
+    /* ── RESULT PANEL ── */
+    .result-panel {
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius-md);
+      padding: 1.5rem;
+      background: var(--white);
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .result-status {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-height: 180px;
+      gap: 0.75rem;
+      text-align: center;
+    }
+
+    /* Idle state */
+    .result-idle-icon {
+      font-size: 3rem;
+      opacity: 0.2;
+    }
+
+    .result-idle-text {
+      font-size: 0.875rem;
+      color: var(--gray-400);
+    }
+
+    /* Loading spinner */
+    .spinner {
+      width: 52px;
+      height: 52px;
+      border: 4px solid var(--teal-100);
+      border-top-color: var(--teal-500);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text {
+      font-size: 0.875rem;
+      color: var(--gray-500);
+      display: none;
+    }
+
+    .loading-step {
+      font-size: 0.75rem;
+      color: var(--teal-500);
+      font-weight: 600;
+      display: none;
+    }
+
+    /* Result badge */
+    .result-badge {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .result-badge-icon {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .result-badge-icon.normal {
+      background: var(--green-100);
+      box-shadow: 0 0 0 8px rgba(52,211,153,0.12);
+    }
+
+    .result-badge-icon.abnormal {
+      background: var(--coral-100);
+      box-shadow: 0 0 0 8px rgba(232,93,74,0.12);
+    }
+
+    .result-label {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      letter-spacing: -0.01em;
+    }
+
+    .result-label.normal { color: var(--green-600); }
+    .result-label.abnormal { color: var(--coral-500); }
+
+    .result-sublabel {
+      font-size: 0.8rem;
+      color: var(--gray-500);
+    }
+
+    /* Confidence bar */
+    .confidence-wrap {
+      display: none;
+    }
+
+    .confidence-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .confidence-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--gray-700);
+    }
+
+    .confidence-pct {
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .confidence-pct.normal { color: var(--green-600); }
+    .confidence-pct.abnormal { color: var(--coral-500); }
+
+    .confidence-track {
+      height: 8px;
+      border-radius: var(--radius-full);
+      background: var(--gray-100);
+      overflow: hidden;
+    }
+
+    .confidence-fill {
+      height: 100%;
+      border-radius: var(--radius-full);
+      width: 0%;
+      transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .confidence-fill.normal { background: linear-gradient(90deg, var(--green-400), #6ee7b7); }
+    .confidence-fill.abnormal { background: linear-gradient(90deg, var(--coral-500), var(--coral-300)); }
+
+    /* Both class breakdown */
+    .class-breakdown {
+      display: none;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .class-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.8rem;
+    }
+
+    .class-row-label {
+      width: 72px;
+      flex-shrink: 0;
+      font-weight: 500;
+      color: var(--gray-700);
+    }
+
+    .class-row-track {
+      flex: 1;
+      height: 6px;
+      border-radius: var(--radius-full);
+      background: var(--gray-100);
+      overflow: hidden;
+    }
+
+    .class-row-fill {
+      height: 100%;
+      border-radius: var(--radius-full);
+      transition: width 1s cubic-bezier(0.4, 0, 0.2, 1) 0.2s;
+    }
+
+    .class-row-fill.normal-fill { background: var(--green-400); }
+    .class-row-fill.abnormal-fill { background: var(--coral-400); }
+
+    .class-row-pct {
+      width: 38px;
+      text-align: right;
+      font-weight: 600;
+      color: var(--gray-600);
+    }
+
+    /* ── DISCLAIMER ── */
+    .disclaimer {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      background: var(--amber-100);
+      border: 1px solid #fde68a;
+      border-radius: var(--radius-sm);
+      padding: 0.75rem 1rem;
+      font-size: 0.78rem;
+      color: #92400e;
+      line-height: 1.5;
+    }
+
+    .disclaimer-icon { flex-shrink: 0; font-size: 1rem; margin-top: 1px; }
+
+    /* ── ANALYZE BTN STATE ── */
+    .btn-analyze {
+      width: 100%;
+      justify-content: center;
+      gap: 0.6rem;
+    }
+
+    .btn-analyze:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    /* ── ERROR ── */
+    .error-msg {
+      display: none;
+      background: var(--coral-100);
+      border: 1px solid var(--coral-300);
+      color: var(--coral-500);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem 1rem;
+      font-size: 0.82rem;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    /* ── MODEL STATUS PILL ── */
+    .model-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: var(--radius-full);
+      font-size: 0.75rem;
+      font-weight: 600;
+      transition: var(--transition);
+    }
+
+    .model-status.loading {
+      background: var(--amber-100);
+      color: #92400e;
+    }
+
+    .model-status.ready {
+      background: var(--green-100);
+      color: #065f46;
+    }
+
+    .model-status.error {
+      background: var(--coral-100);
+      color: var(--coral-500);
+    }
+
+    .model-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .model-status.loading .model-dot {
+      background: var(--amber-500);
+      animation: pulse-dot 1s ease-in-out infinite;
+    }
+
+    .model-status.ready .model-dot { background: var(--green-600); }
+    .model-status.error .model-dot { background: var(--coral-500); }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+  </style>
+</head>
+<script src="../js/lab-database.js"></script>
+<script src="../js/medibot.js"></script>
+<body>
+
+<div id="navbar-placeholder"></div>
+
+<main class="page-content anim-fadeup">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <a href="patient-dashboard.html" class="back-btn" onclick="history.back(); return false;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      Back to Dashboard
+    </a>
+    <div class="page-header-text">
+      <h1>X-Ray Analysis</h1>
+     <p>Upload a chest X-ray image for AI-powered pneumonia screening</p>
+    </div>
+    <span class="model-status loading" id="modelStatus">
+      <span class="model-dot"></span>
+      Loading AI model…
+    </span>
+  </div>
+
+  <!-- Upload Card -->
+  <div class="card anim-fadeup anim-fadeup-d1" id="uploadCard">
+    <div class="card-header">
+      <div class="card-header-icon">🩻</div>
+      <div>
+        <h2>Upload X-Ray Image</h2>
+        <p style="font-size:0.8rem;color:var(--gray-500);margin-top:0.1rem">Drag &amp; drop or click to browse</p>
+      </div>
+    </div>
+    <div class="card-body">
+
+      <!-- Drop Zone -->
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" accept="image/*" onchange="handleFile(this.files[0])" />
+        <div class="upload-icon">🩻</div>
+        <p class="upload-title">Drop your X-ray here</p>
+        <p class="upload-subtitle">or click to browse from your device</p>
+        <div class="upload-formats">
+          <span class="format-badge">JPG</span>
+          <span class="format-badge">PNG</span>
+          <span class="format-badge">WEBP</span>
+          <span class="format-badge">BMP</span>
+        </div>
+      </div>
+
+      <!-- Analysis Grid (shown after image selected) -->
+      <div class="analysis-grid" id="analysisGrid" style="display:none">
+
+        <!-- Left: Image Preview -->
+        <div class="preview-panel" id="previewPanel">
+          <img id="previewImg" alt="X-ray preview" />
+          <div class="preview-placeholder" id="previewPlaceholder">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            <p>Preview</p>
+          </div>
+          <button class="change-img-btn" id="changeImgBtn" onclick="resetUpload()">✕ Change</button>
+        </div>
+
+        <!-- Right: Result Panel -->
+        <div class="result-panel">
+
+          <!-- Idle -->
+          <div class="result-status" id="resultIdle">
+            <div class="result-idle-icon">🔬</div>
+            <p class="result-idle-text">Press "Analyze" to run the AI model on your X-ray</p>
+          </div>
+
+          <!-- Loading -->
+          <div class="result-status" id="resultLoading" style="display:none">
+            <div class="spinner" id="spinner" style="display:block"></div>
+            <p class="loading-text" style="display:block">Analyzing image…</p>
+            <p class="loading-step" id="loadingStep" style="display:block">Preprocessing…</p>
+          </div>
+
+          <!-- Result Badge -->
+          <div class="result-badge" id="resultBadge">
+            <div class="result-badge-icon" id="resultIcon"></div>
+            <span class="result-label" id="resultLabel"></span>
+            <span class="result-sublabel" id="resultSublabel"></span>
+          </div>
+
+          <!-- Confidence Bar (primary class) -->
+          <div class="confidence-wrap" id="confidenceWrap">
+            <div class="confidence-header">
+              <span class="confidence-label">Confidence</span>
+              <span class="confidence-pct" id="confidencePct"></span>
+            </div>
+            <div class="confidence-track">
+              <div class="confidence-fill" id="confidenceFill"></div>
+            </div>
+          </div>
+
+          <!-- Class Breakdown -->
+          <div class="class-breakdown" id="classBreakdown">
+            <div class="class-row">
+              <span class="class-row-label">Normal</span>
+              <div class="class-row-track">
+                <div class="class-row-fill normal-fill" id="normalFill" style="width:0%"></div>
+              </div>
+              <span class="class-row-pct" id="normalPct">—</span>
+            </div>
+            <div class="class-row">
+              <span class="class-row-label">Pneumonia</span>
+              <div class="class-row-track">
+                <div class="class-row-fill abnormal-fill" id="abnormalFill" style="width:0%"></div>
+              </div>
+              <span class="class-row-pct" id="abnormalPct">—</span>
+            </div>
+          </div>
+
+          <!-- Error -->
+          <div class="error-msg" id="errorMsg" style="display:flex;display:none">
+            ⚠️ <span id="errorText"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error display in upload section -->
+      <div class="error-msg" id="uploadErrorMsg" style="margin-top:1rem;display:none">
+        ⚠️ <span id="uploadErrorText"></span>
+      </div>
+
+      <!-- Analyze Button -->
+      <button class="btn btn-primary btn-lg btn-analyze" id="analyzeBtn"
+              style="margin-top:1.5rem;display:none" onclick="runAnalysis()" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        Analyze X-Ray
+      </button>
+
+    </div>
+  </div>
+
+  <!-- Disclaimer -->
+  <div class="disclaimer anim-fadeup anim-fadeup-d2" style="margin-top:1.5rem">
+    <span class="disclaimer-icon">⚠️</span>
+    <span><strong>Medical Disclaimer:</strong> This AI tool is for screening purposes only and does not constitute a medical diagnosis. Always consult a qualified radiologist or physician before making any medical decisions based on these results.</span>
+  </div>
+
+  <!-- Doctor Recommendations (shown only when abnormal) -->
+  <div id="doctorsSection" style="display:none; margin-top:2.5rem">
+    <h2 style="font-family:var(--font-display,sans-serif);font-size:1.35rem;color:var(--teal-900);margin-bottom:.35rem">
+      🩺 Recommended Doctors
+    </h2>
+    <p style="color:var(--gray-500);font-size:.9rem;margin-bottom:1.25rem">
+      Your X-ray shows a potential abnormality. We recommend consulting a Pulmonologist.
+    </p>
+    <div id="doctorsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.25rem"></div>
+  </div>
+
+  <style>
+    .xray-doc-card { display:flex; flex-direction:column; background:var(--white); border:1.5px solid var(--gray-200); border-radius:14px; padding:1.25rem; text-decoration:none; color:inherit; transition:.2s; box-shadow:0 2px 8px rgba(10,46,53,.06); }
+    .xray-doc-card:hover { border-color:var(--teal-400); box-shadow:0 6px 24px rgba(10,46,53,.12); transform:translateY(-2px); }
+    .xray-doc-top { display:flex; align-items:center; gap:.85rem; margin-bottom:1rem; }
+    .xray-doc-avatar { width:46px; height:46px; border-radius:50%; background:var(--teal-800,#0f4d5a); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:1rem; flex-shrink:0; }
+    .xray-doc-name { font-weight:700; font-size:.95rem; color:var(--gray-900); }
+    .xray-doc-spec { font-size:.8rem; color:var(--teal-600,#0d7a8a); font-weight:600; margin-top:.15rem; }
+    .xray-doc-rating { font-size:.78rem; color:var(--gray-500); margin-top:.2rem; }
+    .xray-doc-detail { font-size:.82rem; color:var(--gray-600); display:flex; align-items:center; gap:.4rem; margin-bottom:.4rem; }
+    .xray-doc-footer { margin-top:auto; padding-top:.85rem; border-top:1px solid var(--gray-100); display:flex; justify-content:flex-end; }
+    .xray-view-btn { font-size:.82rem; font-weight:700; color:var(--teal-700,#0d6e7d); display:flex; align-items:center; gap:.3rem; }
+  </style>
+
+</main>
+
+<div id="footer-placeholder"></div>
+
+<script src="../js/shared.js"></script>
+<script>
+  // ─────────────────────────────────────────────
+  //  CONFIG — update MODEL_PATH if you move the
+  //  model folder relative to this HTML file
+  // ─────────────────────────────────────────────
+  const MODEL_PATH = '../js/tfjs_model/model.json';
+
+  let model = null;
+  let selectedFile = null;
+  let inputShape = [224, 224]; // will be read from model
+
+  // ── Load model on page load ──────────────────
+  async function loadModel() {
+    setModelStatus('loading', 'Loading AI model…');
+    try {
+      model = await tf.loadLayersModel(MODEL_PATH);
+
+      // Detect input shape from model
+      const shape = model.inputs[0].shape; // e.g. [null, 224, 224, 1] or [null, 224, 224, 3]
+      if (shape && shape[1] && shape[2]) {
+        inputShape = [shape[1], shape[2]];
+      }
+
+      setModelStatus('ready', `Model ready · ${inputShape[0]}×${inputShape[1]} input`);
+      // Enable analyze button if image already selected
+      if (selectedFile) enableAnalyzeBtn();
+    } catch (err) {
+      console.error('Model load error:', err);
+      setModelStatus('error', 'Failed to load model');
+      showUploadError('Could not load AI model. Make sure model.json and all .bin shards are in the /model/ folder.');
+    }
+  }
+
+  function setModelStatus(state, text) {
+    const el = document.getElementById('modelStatus');
+    el.className = 'model-status ' + state;
+    el.innerHTML = `<span class="model-dot"></span>${text}`;
+  }
+
+  // ── File handling ────────────────────────────
+  function handleFile(file) {
+    if (!file || !file.type.startsWith('image/')) {
+      showUploadError('Please upload a valid image file (JPG, PNG, WEBP, BMP).');
+      return;
+    }
+
+    selectedFile = file;
+    hideUploadError();
+
+    // Show preview
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = document.getElementById('previewImg');
+      img.src = e.target.result;
+      img.style.display = 'block';
+      document.getElementById('previewPlaceholder').style.display = 'none';
+      document.getElementById('changeImgBtn').style.display = 'flex';
+    };
+    reader.readAsDataURL(file);
+
+    // Show analysis grid and analyze button
+    document.getElementById('uploadZone').style.display = 'none';
+    document.getElementById('analysisGrid').style.display = 'grid';
+    document.getElementById('analyzeBtn').style.display = 'flex';
+
+    // Reset result state
+    resetResult();
+
+    if (model) enableAnalyzeBtn();
+  }
+
+  function enableAnalyzeBtn() {
+    const btn = document.getElementById('analyzeBtn');
+    btn.disabled = false;
+    btn.innerHTML = `
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      Analyze X-Ray`;
+  }
+
+  function resetUpload() {
+    selectedFile = null;
+    document.getElementById('uploadZone').style.display = 'block';
+    document.getElementById('analysisGrid').style.display = 'none';
+    document.getElementById('analyzeBtn').style.display = 'none';
+    document.getElementById('fileInput').value = '';
+    document.getElementById('previewImg').src = '';
+    document.getElementById('previewImg').style.display = 'none';
+    document.getElementById('previewPlaceholder').style.display = 'block';
+    document.getElementById('changeImgBtn').style.display = 'none';
+    resetResult();
+    hideUploadError();
+  }
+
+  function resetResult() {
+    document.getElementById('resultIdle').style.display = 'flex';
+    document.getElementById('resultLoading').style.display = 'none';
+    document.getElementById('resultBadge').style.display = 'none';
+    document.getElementById('confidenceWrap').style.display = 'none';
+    document.getElementById('classBreakdown').style.display = 'none';
+    document.getElementById('errorMsg').style.display = 'none';
+    document.getElementById('normalFill').style.width = '0%';
+    document.getElementById('abnormalFill').style.width = '0%';
+    document.getElementById('confidenceFill').style.width = '0%';
+  }
+
+  // ── Run inference ─────────────────────────────
+  async function runAnalysis() {
+    if (!model || !selectedFile) return;
+
+    const btn = document.getElementById('analyzeBtn');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner" style="display:inline-block;width:18px;height:18px;border-width:2px;margin-right:4px"></span> Analyzing…`;
+
+    document.getElementById('resultIdle').style.display = 'none';
+    document.getElementById('resultLoading').style.display = 'flex';
+    document.getElementById('resultBadge').style.display = 'none';
+    document.getElementById('confidenceWrap').style.display = 'none';
+    document.getElementById('classBreakdown').style.display = 'none';
+    document.getElementById('errorMsg').style.display = 'none';
+
+    try {
+      setLoadingStep('Loading image…');
+      await new Promise(r => setTimeout(r, 50)); // let UI update
+
+      const imgEl = document.getElementById('previewImg');
+
+      setLoadingStep('Preprocessing…');
+      await new Promise(r => setTimeout(r, 50));
+
+      // Determine channels from model input shape
+      const modelChannels = (model.inputs[0].shape[3]) || 3;
+
+      const tensor = tf.tidy(() => {
+        let t = tf.browser.fromPixels(imgEl, modelChannels === 1 ? 1 : 3);
+        t = tf.image.resizeBilinear(t, inputShape);
+        t = t.toFloat().div(255.0);          // normalize to [0, 1]
+        return t.expandDims(0);              // add batch dim → [1, H, W, C]
+      });
+
+      setLoadingStep('Running model…');
+      await new Promise(r => setTimeout(r, 50));
+
+      const predTensor = model.predict(tensor);
+      const predData   = await predTensor.data();
+      tensor.dispose();
+      predTensor.dispose();
+
+      setLoadingStep('Done ✓');
+      await new Promise(r => setTimeout(r, 200));
+
+      // ── Interpret output ──────────────────────
+      // Handles two common output formats:
+      //   A) sigmoid output: single value [0..1]
+      //      0 = Normal, 1 = Abnormal  (or reversed — check your training)
+      //   B) softmax output: two values [pNormal, pAbnormal]
+
+      let pNormal, pAbnormal;
+
+      if (predData.length === 1) {
+        // Sigmoid: single output
+        pAbnormal = predData[0];
+        pNormal   = 1 - pAbnormal;
+      } else {
+        // Softmax: two outputs → [normal_score, abnormal_score]
+        // Adjust indices if your model was trained with a different label order
+        pNormal   = predData[0];
+        pAbnormal = predData[1];
+        // Normalise in case they don't sum to 1
+        const sum = pNormal + pAbnormal;
+        pNormal   /= sum;
+        pAbnormal /= sum;
+      }
+
+      showResult(pNormal, pAbnormal);
+
+    } catch (err) {
+      console.error('Inference error:', err);
+      document.getElementById('resultLoading').style.display = 'none';
+      const errEl = document.getElementById('errorMsg');
+      document.getElementById('errorText').textContent = 'Analysis failed: ' + err.message;
+      errEl.style.display = 'flex';
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        Analyze Again`;
+    }
+  }
+
+  async function renderXrayDoctors() {
+    const section = document.getElementById('doctorsSection');
+    const grid    = document.getElementById('doctorsGrid');
+    section.style.display = 'block';
+    grid.innerHTML = `<p style="color:var(--gray-400);font-size:.9rem;padding:.5rem 0">Loading recommended doctors…</p>`;
+
+    try {
+      const res  = await fetch('../backend/doctors/list.php');
+      const data = await res.json();
+
+      if (!data.success || !data.doctors.length) {
+        section.style.display = 'none';
+        return;
+      }
+
+      // X-ray is chest-based — recommend Pulmonologists
+      const matched = data.doctors.filter(doc =>
+        doc.specialty && doc.specialty.toLowerCase() === 'pulmonologist'
+      );
+
+      // Fallback to General Physician if no pulmonologists in DB yet
+      const list = matched.length > 0
+        ? matched
+        : data.doctors.filter(doc => doc.specialty && doc.specialty.toLowerCase().includes('general'));
+
+      if (!list.length) {
+        section.style.display = 'none';
+        return;
+      }
+
+      grid.innerHTML = list.map(doc => {
+        const rating  = parseFloat(doc.avg_rating) || 0;
+        const stars   = rating ? '★'.repeat(Math.floor(rating)) + (rating % 1 >= 0.5 ? '½' : '') : '☆☆☆☆☆';
+        const initials = doc.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+        return `
+          <a href="doctor-profile.html?id=${doc.doctor_id}" class="xray-doc-card">
+            <div class="xray-doc-top">
+              <div class="xray-doc-avatar">${initials}</div>
+              <div>
+                <div class="xray-doc-name">${doc.name}</div>
+                <div class="xray-doc-spec">${doc.specialty}</div>
+                <div class="xray-doc-rating">⭐ ${rating || 'No reviews'} ${doc.total_reviews > 0 ? '(' + doc.total_reviews + ' reviews)' : ''}</div>
+              </div>
+            </div>
+            <div class="xray-doc-detail">🏥 ${doc.clinic || '—'}</div>
+            <div class="xray-doc-detail">📍 ${doc.clinic_address || '—'}</div>
+            <div class="xray-doc-detail">📞 ${doc.phone || '—'}</div>
+            <div class="xray-doc-detail">💰 $${doc.consultation_price || '—'} consultation</div>
+            <div class="xray-doc-footer">
+              <span class="xray-view-btn">View Profile →</span>
+            </div>
+          </a>`;
+      }).join('');
+
+    } catch (err) {
+      console.error('Failed to load doctors:', err);
+      section.style.display = 'none';
+    }
+  }
+
+  function setLoadingStep(text) {
+    document.getElementById('loadingStep').textContent = text;
+  }
+
+  function showResult(pNormal, pAbnormal) {
+    document.getElementById('resultLoading').style.display = 'none';
+
+    const isNormal   = pNormal >= pAbnormal;
+    const confidence = isNormal ? pNormal : pAbnormal;
+    const pct        = Math.round(confidence * 100);
+    const cls        = isNormal ? 'normal' : 'abnormal';
+
+    // Badge
+    const badge = document.getElementById('resultBadge');
+    badge.style.display = 'flex';
+
+    const icon = document.getElementById('resultIcon');
+    icon.className = 'result-badge-icon ' + cls;
+    icon.textContent = isNormal ? '✓' : '⚠';
+
+    const label = document.getElementById('resultLabel');
+    label.className = 'result-label ' + cls;
+    label.textContent = isNormal ? 'Normal' : 'Pneumonia';
+
+    document.getElementById('resultSublabel').textContent =
+      isNormal
+        ? 'No abnormalities detected by the AI model'
+        : 'Potential pneumonia detected — please consult a Pulmonologist';
+
+    // Show doctor recommendations if abnormal
+    if (!isNormal) {
+      renderXrayDoctors();
+    } else {
+      document.getElementById('doctorsSection').style.display = 'none';
+    }
+
+    // Confidence bar
+    const confWrap = document.getElementById('confidenceWrap');
+    confWrap.style.display = 'block';
+    const confPct = document.getElementById('confidencePct');
+    confPct.className = 'confidence-pct ' + cls;
+    confPct.textContent = pct + '%';
+    const fill = document.getElementById('confidenceFill');
+    fill.className = 'confidence-fill ' + cls;
+    requestAnimationFrame(() => { fill.style.width = pct + '%'; });
+
+    // Class breakdown
+    const breakdown = document.getElementById('classBreakdown');
+    breakdown.style.display = 'flex';
+    document.getElementById('normalPct').textContent   = Math.round(pNormal   * 100) + '%';
+    document.getElementById('abnormalPct').textContent = Math.round(pAbnormal * 100) + '%';
+    requestAnimationFrame(() => {
+      document.getElementById('normalFill').style.width   = Math.round(pNormal   * 100) + '%';
+      document.getElementById('abnormalFill').style.width = Math.round(pAbnormal * 100) + '%';
+    });
+  }
+
+  // ── Error helpers ─────────────────────────────
+  function showUploadError(msg) {
+    const el = document.getElementById('uploadErrorMsg');
+    document.getElementById('uploadErrorText').textContent = msg;
+    el.style.display = 'flex';
+  }
+
+  function hideUploadError() {
+    document.getElementById('uploadErrorMsg').style.display = 'none';
+  }
+
+  // ── Drag & Drop ───────────────────────────────
+  const zone = document.getElementById('uploadZone');
+
+  zone.addEventListener('dragover',  e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+
+  // ── Boot ──────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', () => {
+    const placeholder = document.getElementById('navbar-placeholder');
+    if (placeholder && typeof renderNavbar === 'function') {
+      placeholder.innerHTML = renderNavbar('upload-xray');
+    }
+    const footer = document.getElementById('footer-placeholder');
+    if (footer && typeof renderFooter === 'function') {
+      footer.innerHTML = renderFooter();
+    }
+    loadModel();
+  });
+</script>
+</body>
+</html>

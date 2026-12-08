@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Login — MediConnect</title>
+  <link rel="stylesheet" href="../css/shared.css"/>
+  <style>
+    .navbar { position: sticky !important; top: 0; z-index: 1000; }
+.admin-sidebar { top: 0; }
+    body { background: var(--ivory); }
+    .admin-login-page { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:2rem; }
+    .admin-login-box { width:100%; max-width:420px; }
+    .admin-logo { display:flex; align-items:center; gap:.6rem; margin-bottom:2rem; justify-content:center; text-decoration:none; }
+    .admin-logo-mark { width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg, var(--teal-900), var(--teal-700)); display:flex; align-items:center; justify-content:center; font-size:1.1rem; }
+    .admin-logo-text { font-family:var(--font-display); font-size:1.3rem; color:var(--teal-900); }
+    .admin-logo-text b { color:var(--teal-600); font-weight:400; font-style:italic; }
+    .admin-card { background:var(--white); border:1.5px solid var(--gray-200); border-radius:var(--radius-xl); padding:2.5rem; box-shadow:var(--shadow-lg); }
+    .admin-badge { display:flex; align-items:center; justify-content:center; gap:.4rem; padding:.4rem .9rem; border-radius:var(--radius-full); background:var(--teal-50); color:var(--teal-700); font-size:.78rem; font-weight:600; margin-bottom:1.5rem; border:1px solid var(--teal-200); width:fit-content; margin-left:auto; margin-right:auto; }
+    .admin-card h1 { font-family:var(--font-display); font-size:1.6rem; color:var(--teal-900); text-align:center; margin-bottom:.3rem; }
+    .admin-card .sub { font-size:.85rem; color:var(--gray-500); text-align:center; margin-bottom:1.75rem; }
+    .pw-wrap { position:relative; }
+    .pw-toggle { position:absolute; right:.9rem; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; color:var(--gray-400); font-size:1rem; padding:0; display:flex; align-items:center; }
+    .pw-toggle:hover { color:var(--teal-600); }
+    .auth-alert { padding:.75rem 1rem; border-radius:var(--r-sm); font-size:.86rem; margin-bottom:1.1rem; display:none; align-items:center; gap:.5rem; }
+    .auth-alert.show { display:flex; }
+    .auth-alert.error { background:var(--coral-100); color:var(--coral-600); border:1px solid rgba(232,93,74,.2); }
+    .auth-alert.success { background:var(--green-100); color:var(--green-700); border:1px solid rgba(5,150,105,.2); }
+    .back-link { display:block; text-align:center; margin-top:1.5rem; font-size:.84rem; color:var(--gray-400); text-decoration:none; }
+    .back-link:hover { color:var(--teal-600); }
+  </style>
+</head>
+<body>
+
+<div class="admin-login-page">
+  <div class="admin-login-box">
+    <a href="index.html" class="admin-logo">
+      <div class="admin-logo-mark">🏥</div>
+      <span class="admin-logo-text">Medi<b>Connect</b></span>
+    </a>
+    <div class="admin-card">
+      <div class="admin-badge">🔒 Admin Portal</div>
+      <h1>Admin Sign In</h1>
+      <p class="sub">Authorized personnel only</p>
+
+      <div class="auth-alert" id="alertBox"></div>
+
+      <form onsubmit="handleAdminLogin(event)" novalidate>
+        <div class="field">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" class="input" placeholder="admin@healthapp.com" autocomplete="email" required/>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="pw-wrap">
+            <input type="password" id="password" class="input" placeholder="••••••••" autocomplete="current-password" required style="padding-right:2.8rem"/>
+            <button type="button" class="pw-toggle" onclick="var i=document.getElementById('password');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'👁':'🙈'">👁</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full btn-lg" id="submitBtn" style="margin-top:1rem">Sign In as Admin</button>
+      </form>
+    </div>
+    <a href="login.html" class="back-link">← Back to regular login</a>
+  </div>
+</div>
+
+<script src="../js/shared.js"></script>
+<script>
+  function showAlert(msg, type) {
+    var box = document.getElementById('alertBox');
+    box.textContent = (type === 'error' ? '⚠ ' : '✓ ') + msg;
+    box.className = 'auth-alert show ' + (type || 'error');
+  }
+
+  async function handleAdminLogin(e) {
+    e.preventDefault();
+    var email = document.getElementById('email').value.trim();
+    var password = document.getElementById('password').value;
+    if (!email || !password) { showAlert('Please enter email and password.', 'error'); return; }
+
+    var btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Signing in…';
+
+    try {
+      var res = await fetch('../backend/auth/login.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, password: password, role: 'admin' })
+      });
+      var data = await res.json();
+      if (data.success) {
+        MC.setSession(data.session);
+        showAlert('Welcome, Admin!', 'success');
+        setTimeout(function() { window.location.href = data.redirect; }, 900);
+      } else {
+        showAlert(data.message || 'Login failed.', 'error');
+        btn.disabled = false;
+        btn.innerHTML = 'Sign In as Admin';
+      }
+    } catch(err) {
+      showAlert('Network error.', 'error');
+      btn.disabled = false;
+      btn.innerHTML = 'Sign In as Admin';
+    }
+  }
+</script>
+</body>
+</html>
